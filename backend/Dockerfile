@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 
-FROM eclipse-temurin:21-jdk-noble AS build
+FROM eclipse-temurin:24-jdk-noble AS build
 WORKDIR /src
 COPY .mvn .mvn
 COPY mvnw pom.xml ./
@@ -10,7 +10,7 @@ COPY src src
 RUN sh ./mvnw -B -ntp -q package -DskipTests \
  && java -Djarmode=tools -jar target/carevoyage-backend.jar extract --layers --destination /layers
 
-FROM eclipse-temurin:21-jre-noble
+FROM eclipse-temurin:24-jre-noble
 RUN useradd --system --uid 10001 --no-create-home --shell /usr/sbin/nologin carevoyage
 WORKDIR /app
 # From rarely to often changed, so that an update only transfers the last layer
