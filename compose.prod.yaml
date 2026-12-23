@@ -1,0 +1,269 @@
+# Production on one server. The settings come from .env.production, see docs/08-operations.md:
+#
+#   scripts/new-production-env.sh carevoyage.example.com
+#   docker compose --env-file .env.production up -d
+#
+# Only the proxy can be reached from the internet. Database and Redis have no connection to the internet at all.
+name: carevoyage
+
+x-hardened: &hardened
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+  logging:
+    driver: json-file
+    options: { max-size: 20m, max-file: "10" }
+
+services:
+  proxy:
+    <<: *hardened
+    image: caddy:2.11.9-alpine
+    cap_add: [NET_BIND_SERVICE]
+    read_only: true
+    mem_limit: 256m
+    environment:
+      SITE_ADDRESS: ${DOMAIN:?DOMAIN is missing}
+      ACME_EMAIL: ${ACME_EMAIL:?ACME_EMAIL is missing}
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-127.0.0.1/32}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+      - proxy-config:/config
+    networks: [web]
+    depends_on: [frontend, backend]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9180/"]
+      interval: 15s
+      timeout: 5s
+      retries: 4
+
+  frontend:
+    <<: *hardened
+    image: ${IMAGE_PREFIX:-carevoyage}-frontend:${IMAGE_TAG:-local}
+    build: ./frontend
+    # One process renders pages on one processor core
+    deploy: { replicas: "${FRONTEND_REPLICAS:-2}" }
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /app/.next/cache:uid=1000,gid=1000,mode=0755,size=256m
+    mem_limit: 768m
+    environment:
+      BACKEND_URL: http://backend:8080
+      SITE_URL: https://${DOMAIN:?DOMAIN is missing}
+      GEO_COUNTRY_HEADER: ${GEO_COUNTRY_HEADER:-}
+    networks: [web]
+    depends_on:
+      backend: { condition: service_healthy }
+
+  backend:
+    <<: *hardened
+    image: ${IMAGE_PREFIX:-carevoyage}-backend:${IMAGE_TAG:-local}
+    build: ./backend
+    read_only: true
+    tmpfs: ["/tmp:size=512m"]
+    mem_limit: 1536m
+    # Requests that are being answered may finish first
+    stop_grace_period: 40s
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      PUBLIC_URL: https://${DOMAIN:?DOMAIN is missing}
+      BOOTSTRAP_ADMIN_EMAIL: ${BOOTSTRAP_ADMIN_EMAIL:?BOOTSTRAP_ADMIN_EMAIL is missing}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is missing}
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY:?ENCRYPTION_KEY is missing}
+      AI_BASE_URL: http://ai:8000
+      AI_INTERNAL_TOKEN: ${AI_INTERNAL_TOKEN:?AI_INTERNAL_TOKEN is missing}
+      # Managed services: set DATABASE_URL, DATABASE_USERNAME and REDIS_URL, and leave COMPOSE_PROFILES empty
+      DATABASE_URL: ${DATABASE_URL:-jdbc:postgresql://postgres:5432/carevoyage}
+      DATABASE_USERNAME: ${DATABASE_USERNAME:-carevoyage_app}
+      DATABASE_PASSWORD: ${DATABASE_PASSWORD:?DATABASE_PASSWORD is missing}
+      SPRING_FLYWAY_USER: ${DATABASE_OWNER_USERNAME:-carevoyage_owner}
+      SPRING_FLYWAY_PASSWORD: ${DATABASE_OWNER_PASSWORD:?DATABASE_OWNER_PASSWORD is missing}
+      REDIS_URL: ${REDIS_URL:-redis://:${REDIS_PASSWORD:-}@redis:6379}
+      S3_BUCKET: ${S3_BUCKET:?S3_BUCKET is missing}
+      S3_REGION: ${S3_REGION:-ap-south-1}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:-}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:-}
+      SMTP_HOST: ${SMTP_HOST:?SMTP_HOST is missing}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:?MAIL_FROM is missing}
+      RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID:?RAZORPAY_KEY_ID is missing}
+      RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET:?RAZORPAY_KEY_SECRET is missing}
+      PAYMENT_WEBHOOK_SECRET: ${PAYMENT_WEBHOOK_SECRET:?PAYMENT_WEBHOOK_SECRET is missing}
+      VIDEO_BASE_URL: ${VIDEO_BASE_URL:?VIDEO_BASE_URL is missing}
+      VIDEO_APP_ID: ${VIDEO_APP_ID:-}
+      VIDEO_APP_SECRET: ${VIDEO_APP_SECRET:-}
+      CLAMAV_HOST: clamav
+      GEO_COUNTRY_HEADER: ${GEO_COUNTRY_HEADER:-}
+      GEO_MAXMIND_DATABASE: ${GEO_MAXMIND_DATABASE:-}
+      # Only passed on when they are set, otherwise the defaults of application.yml count
+      DATABASE_POOL_SIZE:
+      GEO_DEFAULT_COUNTRY:
+      S3_ENDPOINT:
+      S3_PUBLIC_ENDPOINT:
+      S3_PATH_STYLE:
+      S3_KMS_KEY_ID:
+      EXCHANGE_RATE_URL:
+      EXCHANGE_RATE_PROVIDER:
+      WHATSAPP_ENABLED:
+      WHATSAPP_PHONE_NUMBER_ID:
+      WHATSAPP_ACCESS_TOKEN:
+      WHATSAPP_APP_SECRET:
+      WHATSAPP_VERIFY_TOKEN:
+      WHATSAPP_TEMPLATE:
+      JDK_JAVA_OPTIONS:
+    volumes: ["./deploy/geo:/geo:ro"]
+    networks: [web, data, assist, scan]
+    depends_on:
+      postgres: { condition: service_healthy, required: false }
+      redis: { condition: service_healthy, required: false }
+
+  ai:
+    <<: *hardened
+    image: ${IMAGE_PREFIX:-carevoyage}-ai:${IMAGE_TAG:-local}
+    build: ./ai-service
+    read_only: true
+    tmpfs: ["/tmp:size=512m"]
+    mem_limit: 1g
+    environment:
+      AI_ENVIRONMENT: production
+      AI_INTERNAL_TOKEN: ${AI_INTERNAL_TOKEN:?AI_INTERNAL_TOKEN is missing}
+      AI_LLM_ENABLED: ${AI_LLM_ENABLED:-false}
+      AI_LLM_PATIENT_DATA: ${AI_LLM_PATIENT_DATA:-false}
+      AI_MODEL:
+      ANTHROPIC_API_KEY:
+    networks: [assist]
+
+  clamav:
+    <<: *hardened
+    image: clamav/clamav:1.5
+    # The start script prepares its folders and then gives up its rights
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
+    mem_limit: 3g
+    environment:
+      # Needs half the memory. Uploads wait some seconds while new signatures are loaded.
+      CLAMD_CONF_ConcurrentDatabaseReload: "no"
+    volumes: ["virus-signatures:/var/lib/clamav"]
+    networks: [scan]
+
+  postgres:
+    <<: *hardened
+    profiles: [local-data]
+    image: postgres:18.7-trixie
+    user: postgres
+    shm_size: 256m
+    mem_limit: 1536m
+    stop_grace_period: 60s
+    command:
+      - postgres
+      - -c
+      - shared_buffers=384MB
+      - -c
+      - max_connections=60
+      # Slow queries are logged without the values in them
+      - -c
+      - log_min_duration_statement=1000
+      - -c
+      - log_parameter_max_length=0
+      - -c
+      - log_parameter_max_length_on_error=0
+    environment:
+      POSTGRES_PASSWORD: ${DATABASE_ADMIN_PASSWORD:?DATABASE_ADMIN_PASSWORD is missing}
+      POSTGRES_INITDB_ARGS: --locale-provider=builtin --builtin-locale=C.UTF-8 --encoding=UTF8
+      DATABASE_OWNER_PASSWORD: ${DATABASE_OWNER_PASSWORD:?DATABASE_OWNER_PASSWORD is missing}
+      DATABASE_PASSWORD: ${DATABASE_PASSWORD:?DATABASE_PASSWORD is missing}
+      DATABASE_BACKUP_PASSWORD: ${DATABASE_BACKUP_PASSWORD:?DATABASE_BACKUP_PASSWORD is missing}
+    volumes:
+      - database:/var/lib/postgresql
+      - ./deploy/postgres/init.sh:/docker-entrypoint-initdb.d/10-carevoyage.sh:ro
+    networks: [data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -d carevoyage"]
+      interval: 10s
+      timeout: 5s
+      start_period: 60s
+      retries: 6
+
+  redis:
+    <<: *hardened
+    profiles: [local-data]
+    image: redis:8.12.2-alpine
+    user: redis
+    read_only: true
+    mem_limit: 384m
+    # Ended sessions are remembered here, so nothing may be dropped to make room
+    command: ["sh", "-c", "exec redis-server --requirepass \"$$REDISCLI_AUTH\" --maxmemory 256mb --maxmemory-policy noeviction --save 60 1 --loglevel notice"]
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD:?REDIS_PASSWORD is missing}
+    volumes: ["redis:/data"]
+    networks: [data]
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep -q PONG"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+
+  # One encrypted copy of the database every night
+  backup:
+    <<: *hardened
+    profiles: [local-data]
+    image: ${IMAGE_PREFIX:-carevoyage}-backup:${IMAGE_TAG:-local}
+    build:
+      context: .
+      dockerfile: deploy/backup/Dockerfile
+    read_only: true
+    tmpfs: ["/tmp"]
+    mem_limit: 512m
+    environment:
+      PGHOST: postgres
+      PGDATABASE: carevoyage
+      PGUSER: carevoyage_backup
+      PGPASSWORD: ${DATABASE_BACKUP_PASSWORD:?DATABASE_BACKUP_PASSWORD is missing}
+      BACKUP_TIME: ${BACKUP_TIME:-01:30}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-30}
+      BACKUP_PUBLIC_KEY: /run/backup-public-key.asc
+      BACKUP_METRICS_DIR: /metrics
+      BACKUP_REMOTE: ${BACKUP_REMOTE:-}
+      # The second place for the copies, used when BACKUP_REMOTE starts with "offsite:"
+      RCLONE_CONFIG_OFFSITE_TYPE: s3
+      RCLONE_CONFIG_OFFSITE_PROVIDER: ${BACKUP_S3_PROVIDER:-AWS}
+      RCLONE_CONFIG_OFFSITE_REGION: ${BACKUP_S3_REGION:-ap-south-2}
+      RCLONE_CONFIG_OFFSITE_ENDPOINT: ${BACKUP_S3_ENDPOINT:-}
+      RCLONE_CONFIG_OFFSITE_ACCESS_KEY_ID: ${BACKUP_S3_ACCESS_KEY:-}
+      RCLONE_CONFIG_OFFSITE_SECRET_ACCESS_KEY: ${BACKUP_S3_SECRET_KEY:-}
+      RCLONE_CONFIG_OFFSITE_SERVER_SIDE_ENCRYPTION: AES256
+      RCLONE_CONFIG_OFFSITE_NO_CHECK_BUCKET: "true"
+    volumes:
+      - backups:/backups
+      - backup-metrics:/metrics
+      - ${BACKUP_PUBLIC_KEY_FILE:-./backup-public-key.asc}:/run/backup-public-key.asc:ro
+    networks: [data, web]
+    depends_on:
+      postgres: { condition: service_healthy }
+
+networks:
+  web:
+    # Without it, visitors with an IPv6 address would all arrive with the address of the Docker network
+    enable_ipv6: ${DOCKER_IPV6:-true}
+  data:
+    internal: true
+  # The AI service only gets a connection to the internet when a language model is used
+  assist:
+    internal: ${AI_OFFLINE:-true}
+  # The scanner loads new signatures from the internet
+  scan:
+
+volumes:
+  certificates:
+  proxy-config:
+  database:
+  redis:
+  virus-signatures:
+  backups:
+  backup-metrics:

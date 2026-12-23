@@ -1,0 +1,134 @@
+# "critical" means that patients or colleagues are affected now, "warning" that somebody should look today.
+# What to do is described in docs/08-operations.md under the name of the warning.
+groups:
+  - name: availability
+    rules:
+      - alert: WebsiteUnreachable
+        expr: probe_success{job="visitor"} == 0
+        for: 2m
+        labels: { severity: critical }
+        annotations:
+          summary: "{{ $labels.instance }} does not answer correctly"
+      - alert: ServiceUnhealthy
+        expr: probe_success{job=~"service|scanner"} == 0
+        for: 3m
+        labels: { severity: critical }
+        annotations:
+          summary: "{{ $labels.instance }} is not healthy. While the scanner is away, nobody can upload documents"
+      - alert: FiguresMissing
+        expr: up{job=~"backend|proxy|server"} == 0
+        for: 5m
+        labels: { severity: warning }
+        annotations:
+          summary: "No figures from {{ $labels.job }}"
+      - alert: CertificateEndsSoon
+        expr: probe_ssl_earliest_cert_expiry - time() < 14 * 86400
+        for: 1h
+        labels: { severity: warning }
+        annotations:
+          summary: "The certificate of {{ $labels.instance }} ends in {{ $value | humanizeDuration }} and was not renewed"
+
+  - name: quality
+    rules:
+      - alert: ManyServerErrors
+        expr: |
+          sum(rate(http_server_requests_seconds_count{status=~"5.."}[5m])) / sum(rate(http_server_requests_seconds_count[5m])) > 0.02
+          and sum(increase(http_server_requests_seconds_count{status=~"5.."}[5m])) > 5
+        for: 5m
+        labels: { severity: critical }
+        annotations:
+          summary: "{{ $value | humanizePercentage }} of all requests end with an error of the server"
+      - alert: SlowAnswers
+        expr: |
+          1 - sum(rate(http_server_requests_seconds_bucket{le="1.0"}[10m])) / sum(rate(http_server_requests_seconds_count[10m])) > 0.05
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $value | humanizePercentage }} of all requests take longer than one second"
+      - alert: DatabaseConnectionsUsedUp
+        expr: hikaricp_connections_pending > 0
+        for: 3m
+        labels: { severity: critical }
+        annotations:
+          summary: "Requests wait for a database connection"
+      - alert: BackendMemoryLow
+        expr: jvm_memory_usage_after_gc{area="heap"} > 0.85
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $value | humanizePercentage }} of the memory stays in use after cleaning up"
+
+  - name: business
+    rules:
+      - alert: MessagesNotSent
+        expr: carevoyage_notifications_overdue > 0
+        for: 10m
+        labels: { severity: critical }
+        annotations:
+          summary: "{{ $value }} emails or WhatsApp messages have been waiting for more than ten minutes"
+      - alert: MessagesFailed
+        expr: carevoyage_notifications_failed > 5
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $value }} messages of the last day could not be delivered"
+      - alert: PaymentWebhookFailed
+        expr: carevoyage_webhooks_failed > 0
+        labels: { severity: critical }
+        annotations:
+          summary: "{{ $value }} messages of the payment provider could not be processed"
+      - alert: PaymentsNotReconciled
+        expr: carevoyage_payments_unsettled > 0
+        for: 30m
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $value }} payments have had no final state for more than a day"
+      - alert: IdentityChecksWaiting
+        expr: carevoyage_verifications_overdue > 0
+        for: 1h
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $value }} patients have been waiting for their identity check for more than two days"
+      - alert: ScheduledJobFailed
+        expr: sum by (job) (increase(carevoyage_jobs_total{outcome="failed"}[1h])) > 0
+        labels: { severity: warning }
+        annotations:
+          summary: "The scheduled job {{ $labels.job }} failed"
+
+  - name: security
+    rules:
+      - alert: ManyFailedLogins
+        expr: sum(increase(http_server_requests_seconds_count{uri="/api/v1/auth/login",status=~"401|423"}[10m])) > 60
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $value | humanize }} failed logins in ten minutes"
+      - alert: ManyRequestsRefused
+        expr: sum(increase(http_server_requests_seconds_count{status="429"}[10m])) > 300
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $value | humanize }} requests in ten minutes were stopped by the limits"
+      - alert: ManyForbiddenRequests
+        expr: sum(increase(http_server_requests_seconds_count{status="403"}[10m])) > 100
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $value | humanize }} requests in ten minutes asked for data of others"
+
+  - name: server
+    rules:
+      - alert: BackupMissing
+        expr: time() - carevoyage_backup_last_success_timestamp_seconds > 26 * 3600 or absent(carevoyage_backup_last_success_timestamp_seconds)
+        for: 15m
+        labels: { severity: critical }
+        annotations:
+          summary: "There was no complete backup in the last 26 hours"
+      - alert: DiskAlmostFull
+        expr: node_filesystem_avail_bytes{fstype!~"tmpfs|overlay|squashfs"} / node_filesystem_size_bytes{fstype!~"tmpfs|overlay|squashfs"} < 0.15
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: "Only {{ $value | humanizePercentage }} of {{ $labels.mountpoint }} is free"
+      - alert: ServerMemoryLow
+        expr: node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes < 0.08
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: "Only {{ $value | humanizePercentage }} of the server's memory is free"

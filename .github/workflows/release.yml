@@ -1,0 +1,107 @@
+# A tag such as v1.2.0 builds the images and, if a server is set up, installs them there.
+#
+# Settings of the environment "production" (Settings > Environments, with required reviewers):
+#   Variables   DEPLOY_HOST, DEPLOY_USER, DEPLOY_PATH (default /opt/carevoyage)
+#   Secrets     DEPLOY_SSH_KEY, DEPLOY_KNOWN_HOSTS (output of ssh-keyscan, compared with the server)
+# The repository variable DEPLOY_ENABLED must be "true", otherwise only the images are built.
+name: Release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  checks:
+    uses: ./.github/workflows/ci.yml
+
+  images:
+    name: Image ${{ matrix.name }}
+    needs: checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        include:
+          - { name: backend, context: backend, file: backend/Dockerfile }
+          - { name: frontend, context: frontend, file: frontend/Dockerfile }
+          - { name: ai, context: ai-service, file: ai-service/Dockerfile }
+          - { name: backup, context: ., file: deploy/backup/Dockerfile }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: ghcr.io/${{ github.repository }}-${{ matrix.name }}
+          tags: type=semver,pattern={{version}}
+      - name: Build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.file }}
+          load: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-to: type=gha,scope=${{ matrix.name }},mode=max
+      # Nothing is published with a serious weakness that can already be fixed
+      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ fromJSON(steps.meta.outputs.json).tags[0] }}
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+      - name: Publish
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.file }}
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha,scope=${{ matrix.name }}
+          provenance: mode=max
+          sbom: true
+
+  deploy:
+    name: Install on the server
+    needs: images
+    if: vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment: production
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Update the server
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          SERVER: ${{ vars.DEPLOY_USER }}@${{ vars.DEPLOY_HOST }}
+          FOLDER: ${{ vars.DEPLOY_PATH || '/opt/carevoyage' }}
+          VERSION: ${{ github.ref_name }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          (umask 077; printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy)
+          tar -czf - compose.prod.yaml compose.monitoring.yaml .env.production.example deploy scripts \
+            | ssh -i ~/.ssh/deploy "$SERVER" "mkdir -p '$FOLDER' && tar -xzf - -C '$FOLDER'"
+          ssh -i ~/.ssh/deploy "$SERVER" "cd '$FOLDER' && bash scripts/deploy.sh '${VERSION#v}'"

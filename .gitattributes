@@ -1,0 +1,10 @@
+# Scripts run in Linux containers and need Linux line endings on every computer
+* text=auto
+*.sh text eol=lf
+mvnw text eol=lf
+Dockerfile text eol=lf
+Caddyfile text eol=lf
+*.cmd text eol=crlf
+*.woff2 binary
+*.ico binary
+*.png binary

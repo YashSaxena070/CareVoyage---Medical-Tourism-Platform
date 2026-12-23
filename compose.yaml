@@ -1,0 +1,137 @@
+# The complete platform with fictional demo data on one computer, for development and demonstrations:
+#
+#   docker compose up --build
+#
+#   Website           http://localhost:3000
+#   Received emails   http://localhost:8025
+#   API description   http://localhost:3000/swagger-ui.html
+#
+# Production uses compose.prod.yaml. Nothing in this file is safe for the internet.
+name: carevoyage
+
+services:
+  proxy:
+    image: caddy:2.11.9-alpine
+    environment:
+      SITE_ADDRESS: ":80"
+    ports: ["127.0.0.1:3000:80"]
+    volumes: ["./deploy/Caddyfile:/etc/caddy/Caddyfile:ro"]
+    depends_on:
+      backend: { condition: service_healthy }
+      frontend: { condition: service_healthy }
+
+  frontend:
+    build: ./frontend
+    environment:
+      BACKEND_URL: http://backend:8080
+      SITE_URL: http://localhost:3000
+    depends_on:
+      backend: { condition: service_healthy }
+
+  backend:
+    build: ./backend
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+      PUBLIC_URL: http://localhost:3000
+      DATABASE_URL: jdbc:postgresql://postgres:5432/carevoyage
+      DATABASE_USERNAME: carevoyage
+      DATABASE_PASSWORD: carevoyage_dev
+      REDIS_ENABLED: "true"
+      REDIS_URL: redis://redis:6379
+      # Browsers open documents under another address than the backend
+      STORAGE_PROVIDER: s3
+      S3_ENDPOINT: http://storage:8333
+      S3_PUBLIC_ENDPOINT: http://localhost:8333
+      S3_BUCKET: carevoyage-private
+      S3_ACCESS_KEY: carevoyage
+      S3_SECRET_KEY: carevoyage_dev
+      S3_PATH_STYLE: "true"
+      MAIL_ENABLED: "true"
+      SMTP_HOST: mail
+      SMTP_PORT: "1025"
+      SMTP_AUTH: "false"
+      SMTP_STARTTLS: "false"
+      DEMO_INBOX_URL: http://localhost:8025
+      AI_BASE_URL: http://ai:8000
+      AI_INTERNAL_TOKEN: ${AI_INTERNAL_TOKEN:-dev-only-ai-token}
+      MALWARE_PROVIDER: ${MALWARE_PROVIDER:-signature}
+      CLAMAV_HOST: clamav
+      MFA_ENFORCED: ${MFA_ENFORCED:-false}
+      RATE_LIMIT_ENABLED: ${RATE_LIMIT_ENABLED:-true}
+      # Only passed on when they are set in .env
+      DEMO_PASSWORD:
+      PAYMENT_PROVIDER:
+      RAZORPAY_KEY_ID:
+      RAZORPAY_KEY_SECRET:
+      PAYMENT_WEBHOOK_SECRET:
+      VIDEO_BASE_URL:
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      storage: { condition: service_healthy }
+
+  ai:
+    build: ./ai-service
+    environment:
+      AI_INTERNAL_TOKEN: ${AI_INTERNAL_TOKEN:-dev-only-ai-token}
+      AI_LLM_ENABLED: ${AI_LLM_ENABLED:-false}
+      AI_LLM_PATIENT_DATA: ${AI_LLM_PATIENT_DATA:-false}
+      AI_MODEL:
+      ANTHROPIC_API_KEY:
+
+  postgres:
+    image: postgres:18.7-trixie
+    environment:
+      POSTGRES_USER: carevoyage
+      POSTGRES_PASSWORD: carevoyage_dev
+      POSTGRES_DB: carevoyage
+      POSTGRES_INITDB_ARGS: --locale-provider=builtin --builtin-locale=C.UTF-8 --encoding=UTF8
+    volumes: ["database:/var/lib/postgresql"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U carevoyage -d carevoyage"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    image: redis:8.12.2-alpine
+    command: ["redis-server", "--save", "", "--maxmemory", "128mb"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # S3-compatible storage. It encrypts every file, and documents only open through links that end after two minutes.
+  storage:
+    image: chrislusf/seaweedfs:4.59
+    command: ["mini", "-webdav=false", "-admin.ui=false"]
+    environment:
+      AWS_ACCESS_KEY_ID: carevoyage
+      AWS_SECRET_ACCESS_KEY: carevoyage_dev
+      S3_BUCKET: carevoyage-private
+    ports: ["127.0.0.1:8333:8333"]
+    volumes: ["storage:/data"]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:8333/healthz"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # Receives every email of the platform instead of the real recipient
+  mail:
+    image: axllent/mailpit:v1.35
+    ports: ["127.0.0.1:8025:8025"]
+
+  # The real malware scanner needs about 2 GB of memory:  MALWARE_PROVIDER=clamav docker compose --profile scanner up
+  clamav:
+    image: clamav/clamav:1.5
+    profiles: [scanner]
+    environment:
+      CLAMD_CONF_ConcurrentDatabaseReload: "no"
+    volumes: ["virus-signatures:/var/lib/clamav"]
+
+volumes:
+  database:
+  storage:
+  virus-signatures:

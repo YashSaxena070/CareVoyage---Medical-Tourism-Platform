@@ -1,0 +1,79 @@
+# The only door from the internet. In production SITE_ADDRESS is the domain name, and Caddy requests and renews
+# the certificate by itself. On a developer machine it is ":80", which means plain HTTP.
+{
+	admin off
+	email {$ACME_EMAIL:nobody@example.org}
+	metrics
+	servers {
+		# Only these networks may say which address a visitor has. Behind a CDN: the networks of the CDN.
+		trusted_proxies static {$TRUSTED_PROXIES:127.0.0.1/32}
+		trusted_proxies_strict
+		timeouts {
+			read_header 10s
+			read_body 5m
+			idle 2m
+		}
+	}
+}
+
+{$SITE_ADDRESS} {
+	encode zstd gzip
+
+	log {
+		output stdout
+		format filter {
+			wrap json
+			# Search words, tokens and identifiers do not belong in a log
+			request>uri regexp "\?.*" "?removed"
+			request>headers delete
+			resp_headers delete
+		}
+	}
+
+	# Health and figures of the backend are only offered inside the private network
+	@internal path /actuator /actuator/*
+	respond @internal 404
+
+	@api path /api/* /v3/api-docs /v3/api-docs/* /swagger-ui.html /swagger-ui/*
+	handle @api {
+		request_body {
+			max_size 17MB
+		}
+		reverse_proxy backend:8080 {
+			header_up X-Forwarded-For {client_ip}
+		}
+	}
+
+	handle {
+		request_body {
+			max_size 1MB
+		}
+		# Several containers share the work. The one with the fewest open requests gets the next one
+		reverse_proxy {
+			dynamic a {
+				name frontend
+				port 3000
+				refresh 5s
+				versions ipv4
+			}
+			lb_policy least_conn
+			lb_try_duration 5s
+			header_up X-Forwarded-For {client_ip}
+		}
+	}
+
+	handle_errors 502 503 504 {
+		header Retry-After 30
+		respond "CareVoyage is not available at the moment. Please try again in a minute." {err.status_code}
+	}
+}
+
+# Figures for Prometheus and the health check of the container. This port is not published.
+http://:9180 {
+	handle /metrics {
+		metrics
+	}
+	handle {
+		respond "ok"
+	}
+}

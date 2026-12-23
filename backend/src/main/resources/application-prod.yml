@@ -1,0 +1,44 @@
+# Production: safe defaults. ProductionReadinessCheck stops the start if something essential is missing.
+spring:
+  datasource:
+    url: ${DATABASE_URL}
+    username: ${DATABASE_USERNAME}
+    password: ${DATABASE_PASSWORD}
+
+carevoyage:
+  public-url: ${PUBLIC_URL}
+  security:
+    jwt-secret: ${JWT_SECRET}
+    encryption-key: ${ENCRYPTION_KEY}
+    mfa-enforced: ${MFA_ENFORCED:true}
+    cookie-secure: ${COOKIE_SECURE:true}
+    api-docs-enabled: ${API_DOCS_ENABLED:false}
+  storage:
+    provider: ${STORAGE_PROVIDER:s3}
+  payments:
+    provider: ${PAYMENT_PROVIDER:razorpay}
+    webhook-secret: ${PAYMENT_WEBHOOK_SECRET}
+  mail:
+    enabled: ${MAIL_ENABLED:true}
+  malware:
+    provider: ${MALWARE_PROVIDER:clamav}
+  redis:
+    enabled: ${REDIS_ENABLED:true}
+  ai:
+    internal-token: ${AI_INTERNAL_TOKEN}
+
+springdoc:
+  api-docs:
+    enabled: ${API_DOCS_ENABLED:false}
+  swagger-ui:
+    enabled: ${API_DOCS_ENABLED:false}
+
+management:
+  health:
+    redis:
+      enabled: true
+
+logging:
+  structured:
+    format:
+      console: ecs

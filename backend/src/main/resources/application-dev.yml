@@ -1,0 +1,18 @@
+# Local development: fictional demo data, readable logs, no external providers.
+spring:
+  flyway:
+    locations: classpath:db/migration,classpath:db/demo
+    out-of-order: true
+
+carevoyage:
+  security:
+    # The development server of the website can be opened under both names
+    allowed-origins: http://127.0.0.1:3000
+  demo:
+    enabled: true
+    # Password of every demo account listed in README.md. Development only.
+    password: ${DEMO_PASSWORD:Voyage-Demo-2026}
+
+logging:
+  level:
+    com.carevoyage: DEBUG

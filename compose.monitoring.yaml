@@ -1,0 +1,151 @@
+# Monitoring for the production server. It is added to compose.prod.yaml when COMPOSE_FILE in .env.production names both files.
+#
+# Warnings go to ALERT_EMAIL. The charts are only offered on the server itself, so open them through SSH:
+#
+#   ssh -L 3001:127.0.0.1:3001 <server>      then http://localhost:3001, user "admin", password GRAFANA_PASSWORD
+
+x-watcher: &watcher
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+  logging:
+    driver: json-file
+    options: { max-size: 10m, max-file: "5" }
+
+services:
+  prometheus:
+    <<: *watcher
+    image: prom/prometheus:v3.17.0
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=30d
+      - --storage.tsdb.retention.size=4GB
+    mem_limit: 768m
+    configs: [{ source: prometheus, target: /etc/prometheus/prometheus.yml }]
+    volumes:
+      - ./deploy/monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prometheus:/prometheus
+    networks: [monitoring, web]
+
+  alertmanager:
+    <<: *watcher
+    image: prom/alertmanager:v0.35.1
+    mem_limit: 128m
+    configs: [{ source: alertmanager, target: /etc/alertmanager/alertmanager.yml }]
+    secrets: [{ source: smtp-password, target: smtp-password, mode: 0444 }]
+    volumes: ["alertmanager:/alertmanager"]
+    networks: [monitoring, web]
+
+  # Asks the website and the services like a visitor. A process can run and still answer every request with an error.
+  blackbox:
+    <<: *watcher
+    image: prom/blackbox-exporter:v0.30.0
+    mem_limit: 128m
+    volumes: ["./deploy/monitoring/blackbox.yml:/etc/blackbox_exporter/config.yml:ro"]
+    networks: [monitoring, web, assist, scan]
+
+  # Memory and disk of the server, and the result of the last backup
+  node-exporter:
+    <<: *watcher
+    image: prom/node-exporter:v1.13.1
+    command: [--path.rootfs=/host, --collector.textfile.directory=/metrics]
+    pid: host
+    mem_limit: 128m
+    volumes:
+      - /:/host:ro,rslave
+      - backup-metrics:/metrics:ro
+    networks: [monitoring]
+
+  grafana:
+    <<: *watcher
+    image: grafana/grafana:13.4.1
+    mem_limit: 512m
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:?GRAFANA_PASSWORD is missing}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/grafana/dashboards/carevoyage.json
+    ports: ["127.0.0.1:3001:3000"]
+    volumes:
+      - ./deploy/monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./deploy/monitoring/grafana/dashboards:/etc/grafana/dashboards:ro
+      - grafana:/var/lib/grafana
+    networks: [monitoring]
+
+networks:
+  monitoring:
+
+volumes:
+  prometheus:
+  alertmanager:
+  grafana:
+
+secrets:
+  smtp-password:
+    environment: SMTP_PASSWORD
+
+configs:
+  prometheus:
+    content: |
+      global:
+        scrape_interval: 30s
+        evaluation_interval: 30s
+      rule_files: [/etc/prometheus/alerts.yml]
+      alerting:
+        alertmanagers:
+          - static_configs: [{ targets: ["alertmanager:9093"] }]
+      scrape_configs:
+        - job_name: backend
+          metrics_path: /actuator/prometheus
+          static_configs: [{ targets: ["backend:8081"] }]
+        - job_name: proxy
+          static_configs: [{ targets: ["proxy:9180"] }]
+        - job_name: server
+          static_configs: [{ targets: ["node-exporter:9100"] }]
+        - job_name: visitor
+          metrics_path: /probe
+          params: { module: [page] }
+          static_configs:
+            - targets:
+                - https://${DOMAIN}/
+                - https://${DOMAIN}/api/v1/public/treatments
+          relabel_configs: &probe
+            - { source_labels: [__address__], target_label: __param_target }
+            - { source_labels: [__param_target], target_label: instance }
+            - { target_label: __address__, replacement: "blackbox:9115" }
+        - job_name: service
+          metrics_path: /probe
+          params: { module: [page] }
+          static_configs:
+            - targets:
+                # Includes the database, Redis and the free disk space
+                - http://backend:8081/actuator/health
+                - http://frontend:3000/robots.txt
+                - http://ai:8000/health
+          relabel_configs: *probe
+        - job_name: scanner
+          metrics_path: /probe
+          params: { module: [port] }
+          static_configs: [{ targets: ["clamav:3310"] }]
+          relabel_configs: *probe
+  alertmanager:
+    content: |
+      global:
+        smtp_smarthost: '${SMTP_HOST:?SMTP_HOST is missing}:${SMTP_PORT:-587}'
+        smtp_from: '${MAIL_FROM:?MAIL_FROM is missing}'
+        smtp_auth_username: '${SMTP_USERNAME:-}'
+        smtp_auth_password_file: /run/secrets/smtp-password
+      route:
+        receiver: team
+        group_by: [alertname]
+        group_wait: 30s
+        group_interval: 5m
+        repeat_interval: 12h
+      receivers:
+        - name: team
+          email_configs:
+            - to: '${ALERT_EMAIL:?ALERT_EMAIL is missing}'
+              send_resolved: true

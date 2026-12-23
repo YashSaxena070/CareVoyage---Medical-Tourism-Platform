@@ -1,0 +1,5 @@
+# Only the backup image is built from this folder
+*
+!deploy/backup/
+!scripts/backup.sh
+!scripts/restore.sh

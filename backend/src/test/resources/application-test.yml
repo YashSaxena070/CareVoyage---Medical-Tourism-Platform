@@ -1,0 +1,34 @@
+# Settings of the automated tests. The database address is set by ApiTest.
+spring:
+  flyway:
+    # The fictional catalogue gives the tests hospitals, doctors and treatments. Demo accounts are not created.
+    locations: classpath:db/migration,classpath:db/demo
+    out-of-order: true
+  datasource:
+    hikari:
+      maximum-pool-size: 10
+
+management:
+  server:
+    port: 0
+
+carevoyage:
+  public-url: http://localhost:3000
+  security:
+    # Longer than the slowest test run
+    access-token-ttl: 60m
+    rate-limit-enabled: false
+  storage:
+    local-path: target/test-storage
+  exchange-rates:
+    refresh-enabled: false
+  ai:
+    enabled: false
+  notifications:
+    # Tests send waiting messages themselves
+    dispatch-interval: PT1H
+
+logging:
+  level:
+    root: WARN
+    com.carevoyage: WARN

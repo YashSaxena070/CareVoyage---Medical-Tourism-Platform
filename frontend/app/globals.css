@@ -1,0 +1,247 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+/* The website has one light theme. The variant stays so that the shared components compile. */
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  --navy-950: #0b1f33;
+  --navy-900: #10263f;
+  --navy-800: #17324f;
+  --navy-700: #2a4a6b;
+  --teal-800: #09504f;
+  --teal-700: #0b6665;
+  --teal-600: #0e7c7b;
+  --teal-300: #7fc4c0;
+  --teal-100: #d3ebe9;
+  --teal-50: #edf6f5;
+  --green-700: #2c6b4f;
+  --green-600: #3e8e6b;
+  --green-50: #eef6f0;
+  --mist: #f5f8fa;
+  --line: #dce5ec;
+  --slate: #51677c;
+  --amber-700: #875608;
+  --amber-50: #fff6e3;
+  --red-700: #a3271d;
+  --red-50: #fdf0ee;
+
+  /* Charts: checked for colour blindness, in this order */
+  --chart-1: #008a7e;
+  --chart-2: #b9771a;
+  --chart-3: #30589c;
+  --chart-4: #6e9b34;
+  --chart-5: #a34e86;
+  --chart-muted: #b9c7d3;
+
+  --background: #ffffff;
+  --foreground: var(--navy-900);
+  --card: #ffffff;
+  --card-foreground: var(--navy-900);
+  --popover: #ffffff;
+  --popover-foreground: var(--navy-900);
+  --primary: var(--teal-600);
+  --primary-foreground: #ffffff;
+  --secondary: var(--teal-50);
+  --secondary-foreground: var(--teal-800);
+  --muted: var(--mist);
+  --muted-foreground: var(--slate);
+  --accent: var(--teal-50);
+  --accent-foreground: var(--navy-900);
+  --destructive: var(--red-700);
+  --border: var(--line);
+  --input: #c4d1dc;
+  --ring: #3a9d9b;
+  --radius: 0.625rem;
+}
+
+@theme inline {
+  /* The Arabic and extended fonts cover only their own letters. They come first, because the fallback of Latin fonts also has Arabic letters. */
+  --font-sans: var(--font-plex-arabic), var(--font-plex-ext), var(--font-plex), system-ui, sans-serif;
+  --font-heading: var(--font-plex-arabic), var(--font-newsreader), var(--font-plex-ext), Georgia, serif;
+
+  --color-navy-950: var(--navy-950);
+  --color-navy-900: var(--navy-900);
+  --color-navy-800: var(--navy-800);
+  --color-navy-700: var(--navy-700);
+  --color-teal-800: var(--teal-800);
+  --color-teal-700: var(--teal-700);
+  --color-teal-600: var(--teal-600);
+  --color-teal-300: var(--teal-300);
+  --color-teal-100: var(--teal-100);
+  --color-teal-50: var(--teal-50);
+  --color-green-700: var(--green-700);
+  --color-green-600: var(--green-600);
+  --color-green-50: var(--green-50);
+  --color-amber-700: var(--amber-700);
+  --color-amber-50: var(--amber-50);
+  --color-red-700: var(--red-700);
+  --color-red-50: var(--red-50);
+  --color-mist: var(--mist);
+  --color-line: var(--line);
+  --color-slate: var(--slate);
+
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-chart-muted: var(--chart-muted);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply scroll-smooth font-sans antialiased;
+    font-optical-sizing: auto;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    @apply bg-background text-base text-foreground;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+  ::selection {
+    background: var(--teal-100);
+  }
+  /* Hospital and treatment texts are written in English. Inside an Arabic page they keep their own reading direction. */
+  [dir="rtl"] [lang="en"] {
+    direction: ltr;
+    text-align: right;
+    unicode-bidi: isolate;
+  }
+  /* Lists begin with their number or dash on the left, so their text has to follow it there */
+  [dir="rtl"] [lang="en"] :is(ol, ul) {
+    text-align: left;
+  }
+}
+
+/* Headings of the public website. Sizes such as text-4xl keep this tight line height. */
+@utility display {
+  @apply font-heading font-medium text-navy-950;
+  --tw-leading: 1.08;
+  line-height: 1.08;
+  letter-spacing: -0.018em;
+  /* Arabic letters are joined, so they must not be moved closer together */
+  &:lang(ar) {
+    --tw-leading: 1.35;
+    font-weight: 600;
+    letter-spacing: 0;
+    line-height: 1.35;
+  }
+}
+
+@layer components {
+  .page-width {
+    @apply mx-auto w-full max-w-[76rem] px-5 sm:px-8;
+  }
+  .prose-text {
+    @apply max-w-[68ch] leading-7 text-navy-800;
+  }
+  .prose-text h2 {
+    @apply display mt-12 mb-3 text-2xl;
+  }
+  .prose-text h3 {
+    @apply mt-8 mb-2 text-base font-semibold;
+  }
+  .prose-text p,
+  .prose-text ul {
+    @apply mb-4;
+  }
+  .prose-text ul {
+    @apply list-disc space-y-1.5 ps-5 marker:text-teal-600;
+  }
+  .prose-text a {
+    @apply text-teal-700 underline underline-offset-4 hover:text-teal-800;
+  }
+}
+
+/* The route in the journey card is drawn once when the page opens */
+@keyframes journey-draw {
+  from {
+    transform: scaleY(0);
+  }
+}
+.journey-draw {
+  transform-origin: top;
+  animation: journey-draw 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.15s backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+}
+
+/* On phones the cards of a list sit next to each other and can be swiped. Wider screens keep the grid. */
+@utility card-row {
+  @media (width < 48rem) {
+    display: flex;
+    margin-inline: -1.25rem;
+    padding-inline: 1.25rem;
+    padding-bottom: 0.75rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 1.25rem;
+
+    & > li {
+      flex: 0 0 84%;
+      scroll-snap-align: start;
+    }
+  }
+}
