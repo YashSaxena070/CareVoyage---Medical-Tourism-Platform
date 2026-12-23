@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 
-FROM node:22-trixie-slim AS build
+FROM node:26-trixie-slim AS build
 WORKDIR /src
 ENV NEXT_TELEMETRY_DISABLED=1
 COPY package.json package-lock.json ./
@@ -11,7 +11,7 @@ ARG BACKEND_URL=http://backend:8080
 ENV BACKEND_URL=$BACKEND_URL
 RUN mkdir -p public && npm run build
 
-FROM node:22-trixie-slim
+FROM node:26-trixie-slim
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000
 # Not 127.0.0.1: Next.js takes that for another server and would then redirect the translated pages without end
 ENV HOSTNAME=0.0.0.0
