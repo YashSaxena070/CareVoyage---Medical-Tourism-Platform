@@ -18,6 +18,11 @@ public class ReferenceGenerator {
         return "CV-" + next("patient_number_seq");
     }
 
+    /** The number of a patient's case, for example MED-2026-00001. */
+    public String medicalCase() {
+        return "MED-%d-%05d".formatted(LocalDate.now(clock).getYear(), next("journey_case_seq"));
+    }
+
     public String inquiry() {
         return yearly("INQ", "inquiry_reference_seq");
     }

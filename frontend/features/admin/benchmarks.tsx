@@ -110,7 +110,7 @@ function TreatmentPrices() {
       ]}
       empty="No price matches"
       columns={[
-        { head: "Treatment", cell: (b) => <Stacked main={<span className="font-semibold text-navy-950">{b.treatmentName}</span>} sub={b.countryName} /> },
+        { head: "Treatment", cell: (b) => <Stacked main={<span className="font-semibold text-ink-950">{b.treatmentName}</span>} sub={b.countryName} /> },
         {
           head: "Typical price",
           cell: (b) => <Stacked main={`${money(b.amountMin, b.currency)} – ${money(b.amountMax, b.currency)}`} sub={b.currency !== "INR" && `${inr(Math.round(b.minInr))} – ${inr(Math.round(b.maxInr))}`} />,
@@ -122,7 +122,7 @@ function TreatmentPrices() {
             <Stacked
               main={
                 b.sourceUrl ? (
-                  <a href={b.sourceUrl} target="_blank" rel="noreferrer" className="font-medium text-teal-700 hover:underline">
+                  <a href={b.sourceUrl} target="_blank" rel="noreferrer" className="font-medium text-brand-700 hover:underline">
                     {b.sourceName ?? b.sourceUrl}
                   </a>
                 ) : (
@@ -211,7 +211,7 @@ function TravelCosts() {
             rows={rows}
             rowKey={(r) => r.countryCode}
             columns={[
-              { head: "Country", cell: (r) => <span className="font-semibold text-navy-950">{r.countryName}</span> },
+              { head: "Country", cell: (r) => <span className="font-semibold text-ink-950">{r.countryName}</span> },
               { head: "Return flight", cell: ({ costs: c }) => (c ? range(c.flightMinInr, c.flightMaxInr) : "–") },
               { head: "Visa", cell: ({ costs: c }) => (c ? inr(c.visaInr) : "–") },
               { head: "Room per night", cell: ({ costs: c }) => (c ? range(c.stayNightMinInr, c.stayNightMaxInr) : "–") },

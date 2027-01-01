@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
-import { Facts, PageIntro, Section } from "@/components/site/section";
+import { Facts, PageIntro, Section, SectionHeading } from "@/components/site/section";
 import { SiteLink } from "@/components/site/site-link";
 import { NoResults, one } from "@/components/site/results";
 import { DemoTag } from "@/components/site/tags";
+import { Words } from "@/components/site/words";
 import { Button } from "@/components/ui/button";
 import { CompareForm } from "@/features/compare/compare-form";
 import { CostBars } from "@/features/compare/cost-bars";
 import { ExplainComparison } from "@/features/compare/explain";
 import { PART_COLORS, partsOf, typical, type Part } from "@/features/compare/parts";
+import { modelOf } from "@/features/organ/atlas";
 import { MessagesProvider } from "@/i18n/client";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/en";
@@ -30,8 +32,9 @@ export default async function ComparePage({ searchParams }: PageProps<"/compare"
   const code = one(query.country)?.toUpperCase();
   const place = countries.find((c) => c.code === code);
   const currency = one(query.currency)?.toUpperCase();
+  const chosen = treatments.items.find((x) => x.slug === one(query.treatment));
   const input = {
-    treatment: treatments.items.find((x) => x.slug === one(query.treatment))?.slug ?? "",
+    treatment: chosen?.slug ?? "",
     country: place?.code ?? visitor.country,
     currency: currency && CURRENCIES.includes(currency) ? currency : place && CURRENCIES.includes(place.currency) ? place.currency : visitor.currency,
     companions: Math.min(3, Math.max(0, Number.parseInt(one(query.companions) ?? "1", 10) || 0)),
@@ -43,7 +46,7 @@ export default async function ComparePage({ searchParams }: PageProps<"/compare"
 
   return (
     <MessagesProvider locale={locale} messages={{ compare: t }}>
-      <PageIntro title={t.title} text={t.text} />
+      <PageIntro title={t.title} text={t.text} model={chosen ? modelOf(chosen.specialtySlug, chosen.slug) : "dna"} />
       <Section className="pt-4 md:pt-6">
         {treatments.items.length === 0 ? (
           <div className="pt-8">
@@ -60,7 +63,7 @@ export default async function ComparePage({ searchParams }: PageProps<"/compare"
             {comparison?.indiaTotal ? (
               <Result comparison={comparison} dict={dict} locale={locale} hospital={known ? input.hospital : ""} />
             ) : (
-              <div className="mt-14 rounded-xl border border-dashed border-line px-6 py-16 text-center text-slate">
+              <div className="glass-white mt-6 rounded-[2rem] px-6 py-20 text-center text-lg text-ink-800">
                 <p>{comparison ? dict.planner.noIndia : t.choose}</p>
                 {comparison && (
                   <Button asChild className="mt-6">
@@ -93,11 +96,11 @@ function Result({ comparison: c, dict, locale, hospital }: { comparison: Compari
   };
   const evidence = (label: string, e: PriceEvidence | null) =>
     e && (
-      <div>
-        <h3 className="mb-2 font-semibold">{label}</h3>
+      <div className="sheet rounded-[2rem] p-7">
+        <h3 className="mb-4 text-lg font-medium text-ink-950">{label}</h3>
         <Facts
           items={[
-            [common.price.source, e.sourceUrl ? <a key="s" href={e.sourceUrl} rel="noopener noreferrer" target="_blank" className="text-teal-700 underline underline-offset-4">{e.sourceName}</a> : (e.sourceName ?? "–")],
+            [common.price.source, e.sourceUrl ? <a key="s" href={e.sourceUrl} rel="noopener noreferrer" target="_blank" className="text-brand-700 underline underline-offset-4">{e.sourceName}</a> : (e.sourceName ?? "–")],
             [common.price.reliability, common.price.levels[e.reliability]],
             [common.price.checked, e.lastVerifiedOn ? date(e.lastVerifiedOn, locale) : common.price.notChecked],
           ]}
@@ -111,10 +114,12 @@ function Result({ comparison: c, dict, locale, hospital }: { comparison: Compari
     );
 
   return (
-    <div className="mt-14 space-y-16">
+    <div className="mt-16 space-y-20 md:space-y-28">
       <section>
-        <h2 className="display text-3xl">{fill(t.resultTitle, { treatment, country })}</h2>
-        <p className="mt-3 max-w-3xl text-lg leading-8">
+        <h2 data-reveal="words" className="display max-w-4xl text-[2.1rem] md:text-5xl">
+          <Words text={fill(t.resultTitle, { treatment, country })} />
+        </h2>
+        <p className="mt-5 max-w-4xl text-xl leading-8 text-ink-900 md:text-2xl md:leading-9">
           {c.savings ? (
             <>
               {c.savings.likely ? fill(t.summaryLess, { percent: percent(c.savings.typicalPercent, locale), place }) : fill(t.summaryMore, { place })}{" "}
@@ -126,9 +131,9 @@ function Result({ comparison: c, dict, locale, hospital }: { comparison: Compari
             t.noTravel
           )}
         </p>
-        <div className="mt-8 rounded-2xl border border-line p-6 md:p-8">
+        <div className="sheet mt-10 rounded-[2rem] p-6 shadow-float sm:p-10">
           <CostBars home={c.home} homeLabel={capital(fill(t.atHome, { place }))} indiaLabel={complete ? t.inIndia : t.inIndiaPart} parts={parts} currency={currency} />
-          <h3 className="mt-10 mb-1 text-lg font-semibold">{t.breakdown}</h3>
+          <h3 className="display mt-12 mb-2 text-2xl">{t.breakdown}</h3>
           <div className="relative overflow-x-auto">
             <table className="w-full border-collapse">
               <thead>
@@ -159,11 +164,11 @@ function Result({ comparison: c, dict, locale, hospital }: { comparison: Compari
                 ))}
               </tbody>
               <tfoot>
-                <tr className="font-semibold">
-                  <th scope="row" className="py-4 pe-4 text-start">{complete ? t.total : planner.part}</th>
+                <tr className="font-medium text-ink-950">
+                  <th scope="row" className="py-5 pe-4 text-start text-lg font-medium">{complete ? t.total : planner.part}</th>
                   <td className="px-3 py-4 text-end tabular-nums max-sm:hidden">{show(total.min)}</td>
                   <td className="px-3 py-4 text-end tabular-nums max-sm:hidden">{show(total.max)}</td>
-                  <td className="py-4 ps-3 text-end text-lg tabular-nums">{show(typical(total))}</td>
+                  <td className="py-5 ps-3 text-end text-2xl tracking-tight tabular-nums">{show(typical(total))}</td>
                 </tr>
               </tfoot>
             </table>
@@ -171,7 +176,7 @@ function Result({ comparison: c, dict, locale, hospital }: { comparison: Compari
           <p className="mt-2 text-sm leading-6 text-slate">{t.notIncluded}</p>
         </div>
         <div className="mt-6 flex flex-wrap items-start gap-3">
-          <Button asChild>
+          <Button asChild size="lg">
             <SiteLink href={`/consultation?treatment=${c.treatmentSlug}${hospital ? `&hospital=${hospital}` : ""}`}>{t.cta}</SiteLink>
           </Button>
           <ExplainComparison key={`${c.treatmentSlug}${c.country.code}${currency}${hospital}${c.travellers}`} treatment={c.treatmentSlug} country={c.country.code} currency={currency} hospital={hospital} companions={c.travellers - 1} />
@@ -180,12 +185,11 @@ function Result({ comparison: c, dict, locale, hospital }: { comparison: Compari
 
       {c.hospitals.length > 0 && (
         <section>
-          <h2 className="display text-2xl">{t.hospitalsTitle}</h2>
-          <p className="mt-2 max-w-3xl leading-7 text-slate">{t.hospitalsText}</p>
-          <div className="relative mt-6 overflow-x-auto">
+          <SectionHeading title={t.hospitalsTitle} text={t.hospitalsText} className="mb-8 md:mb-10" />
+          <div className="sheet relative overflow-x-auto rounded-[2rem] px-6 py-3 sm:px-9">
             <table className="w-full min-w-[40rem] border-collapse">
               <thead>
-                <tr className="border-b border-navy-900 text-sm text-slate">
+                <tr className="border-b border-line text-sm text-slate">
                   <th scope="col" className="py-3 pe-4 text-start font-medium">{t.hospitalColumn}</th>
                   <th scope="col" className="px-3 py-3 text-end font-medium">{t.stayColumn}</th>
                   <th scope="col" className="px-3 py-3 text-end font-medium">{t.rangeColumn}</th>
@@ -194,9 +198,9 @@ function Result({ comparison: c, dict, locale, hospital }: { comparison: Compari
               </thead>
               <tbody>
                 {c.hospitals.map((h) => (
-                  <tr key={h.hospitalSlug + h.packageName} className="border-b border-line">
-                    <th scope="row" className="py-4 pe-4 text-start font-medium">
-                      <SiteLink href={`/hospitals/${h.hospitalSlug}`} className="text-teal-700 underline-offset-4 hover:underline">
+                  <tr key={h.hospitalSlug + h.packageName} className="border-b border-line last:border-0">
+                    <th scope="row" className="py-5 pe-4 text-start font-medium">
+                      <SiteLink href={`/hospitals/${h.hospitalSlug}`} className="text-brand-700 underline-offset-4 hover:underline">
                         {h.hospitalName}
                       </SiteLink>
                       <span className="block text-sm font-normal text-slate">
@@ -215,8 +219,8 @@ function Result({ comparison: c, dict, locale, hospital }: { comparison: Compari
       )}
 
       <section>
-        <h2 className="display text-2xl">{t.evidenceTitle}</h2>
-        <div className="mt-6 grid gap-10 md:grid-cols-2 lg:grid-cols-3">
+        <SectionHeading title={t.evidenceTitle} className="mb-8 md:mb-10" />
+        <div data-reveal="list" className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {evidence(fill(t.evidenceHome, { place }), c.homeEvidence)}
           {evidence(t.evidenceIndia, c.indiaEvidence)}
           {evidence(t.evidenceTravel, c.travelEvidence)}

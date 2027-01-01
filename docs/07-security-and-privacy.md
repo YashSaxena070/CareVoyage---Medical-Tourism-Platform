@@ -19,14 +19,18 @@ are the most sensitive data there are, so every rule here fails closed: when a c
 | CSRF | The API needs a bearer token. The two addresses that use the cookie need a matching header, and the cookie is `SameSite=Strict` | `CookieCsrfFilter` |
 | Script injection | Content security policy: only scripts with the nonce of this answer run. React escapes all text | `frontend/proxy.ts` |
 | Forms sent too early | Until a page has started, its first script holds a form back. No form can write its fields, for example a password, into the address | `frontend/lib/early-input.ts` |
-| Uploads | Size, real file type instead of the name, no active content in PDFs, malware scan before the file is stored | `FileInspector`, `ClamAvScanner` |
+| Uploads | Size, real file type instead of the name, no active content in PDFs, malware scan before the file is stored. Hospitals receive only what the agency has accepted | `FileInspector`, `ClamAvScanner`, `DocumentServiceImpl` |
 | Private files | Private bucket, addresses signed for 120 seconds, each opening is audited | `S3ObjectStorage`, `DocumentServiceImpl` |
 | Encryption at rest | Storage service or KMS for files, AES-256-GCM in the application for medical text and secrets, encrypted disk and backups | `CryptoService`, `scripts/backup.sh` |
 | Consent | Per hospital and inquiry, with the version of the policy, withdrawn at any time with immediate effect | `consent` |
 | Audit trail | Who, what, which patient, from where. Append-only, also for the database user of the application | `audit`, migration `V10` |
 | Backups | Encrypted every night with a key whose other half is not on the server | [08-operations.md](08-operations.md) |
 | Secrets | Only from the environment. Development values are refused in production, CI searches for secrets | `ProductionReadinessCheck`, `ci.yml` |
-| Payments | No card data ever reaches the platform. Signed, idempotent webhooks, amounts checked against the gateway, reconciliation every 15 minutes | `payment` |
+| Payments | No card data ever reaches the platform. Signed, idempotent webhooks of Razorpay and Stripe, amount and currency compared with the gateway, a repeated request leads to one payment, reconciliation every 15 minutes, a trail of all steps | `payment` |
+| Journey | Clinical steps only by the doctor and the hospital, each change with person and reason | `JourneyServiceImpl` |
+| Video | Rooms only for booked consultations and their participants, with a signed pass that ends after the call | `JitsiVideoProvider` |
+| Emails | No illness, treatment, hospital or amount in the text, only that there is something to read after signing in | `notifications.properties` (`outsideTitle`), `EmailTemplate` |
+| Maps | Pictures come from OpenStreetMap only after a click. A list with the same places is always there. Positions are entered by people, addresses of patients are never looked up | `components/map`, `MapServiceImpl` |
 
 ## 7.2 Who sees which data
 
@@ -48,10 +52,14 @@ When a patient withdraws the consent, the hospital loses the records in the same
 4. With a language model, names, numbers, addresses and dates of birth are removed first. No automatic removal is perfect, so text of patients is sent only when `AI_LLM_PATIENT_DATA` is on **and** the patient agreed.
 5. Answers are checked for medical advice, marked as informational and never stored as a medical finding.
 
-Before you switch on the last point with real patients you need a data processing agreement with the provider and its
-retention terms. Claude Opus 5.6 keeps inputs and outputs for 30 days, so it cannot be combined with zero data retention.
-Where that is required, choose `claude-opus-5-5` (`AI_MODEL`). Server-side fallbacks for refused answers are switched on in
-`ai-service/app/services/llm.py`: another Claude model of the same provider then answers.
+Before you set `AI_LLM_PATIENT_DATA` with real patients you need a data processing agreement with the provider and its
+retention terms. What each of them does with the text when nothing else was agreed (December 2026, check it again):
+
+* **Claude**: Claude Opus 5.6 keeps inputs and outputs for 30 days, so it cannot be combined with zero data retention. Where that is required, choose `claude-opus-5-5` (`AI_MODEL`). Server-side fallbacks for refused answers are switched on in `ai-service/app/services/providers/claude.py`: another Claude model of the same provider then answers.
+* **Groq**: inputs and outputs are not kept by default, but can stay in logs for up to 30 days when there is a fault or a suspicion of abuse. "Zero Data Retention" in the data controls of the account switches that off. The data is stored in the USA.
+
+The privacy page says that an external language model can help with the answers of the assistant. Name the provider there in
+your final version.
 
 ## 7.4 Rights of the patient
 
@@ -77,9 +85,10 @@ A deletion runs in one transaction (`DataRightsServiceImpl`):
 | Malware scanner | Uploads are refused (`SCAN_UNAVAILABLE`), everything else works |
 | Redis | Signed-in requests and the second factor are refused, public pages work without a cache, limits pass and write an error into the log |
 | AI service | Assistant and helpers answer `AI_UNAVAILABLE`, no other function depends on it |
-| Email server | Messages wait in the outbox and are sent later, five attempts |
+| Email service | Messages wait in the outbox and are sent later, five attempts. After that an administrator can send them again |
 | Exchange-rate service | The last known rate with its date is shown |
-| Payment gateway | No new payment, running ones are settled by the reconciliation |
+| One payment gateway | The other one takes over, if it may take the currency. Otherwise no new payment. Running ones are settled by the reconciliation |
+| Map or hotel search | The list of places stays, the search says that it is not available |
 
 ## 7.6 Rules for everybody who works on the code
 
@@ -102,7 +111,7 @@ The code supports these laws, but it cannot fulfil them alone. Have each line ch
 | UAE and Saudi Arabia | Same protection as for everybody | Health data laws restrict transfers abroad: ask before you accept patients |
 | Hospitals | Role and consent model | Contracts about data protection, who is responsible for what |
 | Facilitator rules in India | Address and tax number in the settings, agency fees apart from hospital charges | Registration, fees that must be shown, complaints |
-| Processors | List of integrations in the administration | Contracts with hosting, email, WhatsApp, video, payments and LLM provider |
+| Processors | List of integrations in the administration | Contracts with hosting, email (Resend), WhatsApp, video, payments (Razorpay, Stripe) and LLM provider |
 | Medical content | Disclaimers, no advice by software | Clinical review of all texts, in all languages |
 | Penetration test | Automatic tests for access, uploads, headers and webhooks | Independent test, repeated every year |
 

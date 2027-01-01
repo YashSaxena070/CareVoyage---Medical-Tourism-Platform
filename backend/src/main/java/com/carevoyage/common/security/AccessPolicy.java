@@ -67,7 +67,7 @@ public class AccessPolicy {
         return jdbc.sql("""
                         SELECT EXISTS (
                             SELECT 1 FROM inquiry_documents idoc
-                            JOIN medical_documents doc ON doc.id = idoc.document_id AND doc.category <> 'IDENTITY'
+                            JOIN medical_documents doc ON doc.id = idoc.document_id AND doc.category <> 'IDENTITY' AND doc.review_status = 'APPROVED'
                             JOIN inquiry_hospitals ih ON ih.inquiry_id = idoc.inquiry_id
                             JOIN patient_consents pc ON pc.inquiry_id = ih.inquiry_id AND pc.hospital_id = ih.hospital_id
                                  AND pc.consent_type = 'MEDICAL_DATA_SHARING' AND pc.revoked_at IS NULL

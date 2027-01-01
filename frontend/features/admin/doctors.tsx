@@ -144,7 +144,7 @@ export function AdminDoctor({ id }: { id: string }) {
               <span className="flex flex-wrap items-center gap-3">
                 <span>
                   {d.headline} ·{" "}
-                  <Link href={`/admin/hospitals/${d.hospitalId}`} className="font-medium text-teal-700 hover:underline">
+                  <Link href={`/admin/hospitals/${d.hospitalId}`} className="font-medium text-brand-700 hover:underline">
                     {d.hospitalName}
                   </Link>
                 </span>
@@ -168,7 +168,7 @@ export function AdminDoctor({ id }: { id: string }) {
             <DoctorProfile
               doctor={d}
               account={
-                <Link href={`/admin/users/new?role=DOCTOR&doctor=${d.id}`} className="font-medium text-teal-700 hover:underline">
+                <Link href={`/admin/users/new?role=DOCTOR&doctor=${d.id}`} className="font-medium text-brand-700 hover:underline">
                   Create one
                 </Link>
               }

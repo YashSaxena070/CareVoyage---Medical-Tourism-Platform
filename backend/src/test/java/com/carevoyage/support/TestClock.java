@@ -30,6 +30,6 @@ public class TestClock extends Clock {
 
     @Override
     public Clock withZone(ZoneId zone) {
-        return this;
+        return Clock.offset(Clock.system(zone), ahead);
     }
 }

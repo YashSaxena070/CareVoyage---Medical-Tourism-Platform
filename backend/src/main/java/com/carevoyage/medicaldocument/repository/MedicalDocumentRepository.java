@@ -19,6 +19,8 @@ public interface MedicalDocumentRepository extends JpaRepository<MedicalDocument
 
     int countByPatientIdAndDeletedAtIsNull(UUID patientId);
 
+    boolean existsByReplacesId(UUID replacesId);
+
     @Query("select d from MedicalDocument d where d.purgedAt is null and (d.retentionUntil < :now or d.deletedAt < :deletedBefore)")
     List<MedicalDocument> findPurgeable(@Param("now") Instant now, @Param("deletedBefore") Instant deletedBefore, Pageable page);
 }

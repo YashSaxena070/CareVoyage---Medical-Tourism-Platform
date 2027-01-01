@@ -36,7 +36,7 @@ export function AgencyConsultations() {
             cell: (c) => (
               <Stacked
                 main={
-                  <Link href={`/coordinator/inquiries/${c.inquiryId}`} className="font-semibold text-navy-950 hover:text-teal-700 hover:underline">
+                  <Link href={`/coordinator/inquiries/${c.inquiryId}`} className="font-semibold text-ink-950 hover:text-brand-700 hover:underline">
                     {c.patientName}
                   </Link>
                 }

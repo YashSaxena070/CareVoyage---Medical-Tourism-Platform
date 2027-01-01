@@ -21,7 +21,7 @@ function LeadCard({ lead: l }: { lead: LeadView }) {
   const { errors, optional } = useMessages("common");
   const when = useWhen();
   return (
-    <article className="rounded-xl border border-line bg-white p-5 sm:p-6">
+    <article className="sheet rounded-3xl p-5 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
         <div>
           <h2 className="text-lg font-semibold">{l.fullName}</h2>

@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { date, dateTime, days, estimate, estimateRange, fileSize, initials, joined, money, rateText, relative, zoneName } from "@/lib/format";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { date, dateTime, shortDate, days, estimate, estimateRange, fileSize, initials, joined, money, rateText, relative, zoneName } from "@/lib/format";
 import { homeOf, safeNext } from "@/lib/roles";
 import { dayIn, fromLocalInput, toLocalInput } from "@/lib/time";
 
@@ -30,6 +30,15 @@ it("separates words with the comma of the language", () => {
 });
 
 describe("dates", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("name the same day on the server and in every browser when the reader is unknown", () => {
+    vi.stubEnv("TZ", "America/New_York");
+    expect(new Date("2026-12-23T20:05:00Z").getHours()).toBe(15);
+    expect(date("2026-12-23T20:05:00Z")).toBe("24 Dec 2026");
+    expect(dateTime("2026-12-23T20:05:00Z")).toBe("24 Dec 2026, 01:35");
+  });
+
   it("does not move calendar days between time zones", () => {
     expect(date("2026-12-23", "en", "America/Los_Angeles")).toBe("23 Dec 2026");
     expect(date("2026-12-23", "en", "Pacific/Auckland")).toBe("23 Dec 2026");
@@ -37,6 +46,8 @@ describe("dates", () => {
 
   it("shows moments in the time zone of the reader", () => {
     expect(dateTime("2026-12-23T20:30:00Z", "en", "Asia/Kolkata")).toBe("24 Dec 2026, 02:00");
+    expect(shortDate("2026-12-23T20:30:00Z", "en", "Asia/Kolkata")).toBe("24 Dec");
+    expect(shortDate("2026-12-23T20:30:00Z", "de", "Europe/Berlin")).toBe("23. Dez.");
     expect(zoneName("Asia/Kolkata", "en")).toContain("5:30");
     expect(zoneName("Europe/London", "en", new Date("2026-12-25T11:00:00Z"))).toBe("GMT");
     expect(zoneName("Europe/London", "en", new Date("2026-07-01T11:00:00Z"))).toBe("GMT+1");
@@ -61,7 +72,7 @@ describe("dates", () => {
 it("shortens names and sizes", () => {
   expect(initials("Dr. Anand Elavumkal")).toBe("AE");
   expect(initials("Cher")).toBe("C");
-  expect([fileSize(300), fileSize(48_000), fileSize(2_400_000)]).toEqual(["1 KB", "48 KB", "2.4 MB"]);
+  expect([fileSize(300), fileSize(48_000), fileSize(2_400_000)]).toEqual(["\u20661 KB\u2069", "\u206648 KB\u2069", "\u20662.4 MB\u2069"]);
 });
 
 describe("after signing in", () => {

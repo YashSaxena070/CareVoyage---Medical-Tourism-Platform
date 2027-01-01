@@ -1,13 +1,14 @@
 package com.carevoyage.hospital.dto;
 
+import com.carevoyage.common.geo.GeoPoint;
 import com.carevoyage.doctor.dto.DoctorDtos.DoctorCard;
 import com.carevoyage.hospital.entity.AccreditationStatus;
 import com.carevoyage.hospital.entity.PackageStatus;
 import com.carevoyage.hospital.entity.PriceSource;
 import com.carevoyage.hospital.entity.ProfileStatus;
+import com.carevoyage.travel.dto.MapDtos.MapPlace;
 
-import org.jspecify.annotations.Nullable;
-
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.Max;
@@ -17,6 +18,8 @@ import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
+import org.jspecify.annotations.Nullable;
+
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -35,7 +38,7 @@ public final class HospitalDtos {
 
     public record HospitalDetail(HospitalCard card, String description, String address, String contactEmail, String contactPhone, @Nullable String website,
                                  List<String> facilities, List<AccreditationView> accreditations, List<PackageView> packages,
-                                 List<DoctorCard> doctors, List<ImageView> images) {
+                                 List<DoctorCard> doctors, List<ImageView> images, List<MapPlace> places) {
     }
 
     public record ImageView(UUID id, @Nullable String caption) {
@@ -56,7 +59,7 @@ public final class HospitalDtos {
                                       String contactEmail, String contactPhone, @Nullable String website, Integer establishedYear, Integer bedCount,
                                       @Nullable String nearestAirport, Integer airportDistanceKm, List<String> facilities, List<String> languages,
                                       List<String> specialtySlugs, ProfileStatus status, @Nullable String statusReason, @Nullable Instant verifiedAt, boolean featured,
-                                      boolean demo, int doctorCount, int packageCount, int staffCount, Instant updatedAt, List<ImageView> images) {
+                                      boolean demo, int doctorCount, int packageCount, int staffCount, Instant updatedAt, List<ImageView> images, @Nullable GeoPoint position) {
     }
 
     public record HospitalRequest(@NotBlank @Size(max = 180) String name, @NotBlank @Size(max = 80) String city, @NotBlank @Size(max = 80) String state,
@@ -68,7 +71,7 @@ public final class HospitalDtos {
                                   @Size(max = 120) String nearestAirport, @Min(0) @Max(1000) Integer airportDistanceKm,
                                   @NotNull @Size(max = 40) List<@NotBlank @Size(max = 120) String> facilities,
                                   @NotEmpty @Size(max = 20) List<@NotBlank @Size(max = 8) String> languages,
-                                  @NotEmpty @Size(max = 12) List<@NotBlank String> specialtySlugs, Boolean featured) {
+                                  @NotEmpty @Size(max = 12) List<@NotBlank String> specialtySlugs, Boolean featured, @Valid GeoPoint position) {
     }
 
     public record AccreditationRequest(@NotBlank @Size(max = 120) String body, @NotBlank @Size(max = 120) String certificateNumber,

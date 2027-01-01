@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { dayIn, fromLocalInput } from "@/lib/time";
-import { INDIA, optionalText, phone, text, wholeNumber, type ErrorTexts } from "./common";
+import { INDIA, optionalText, phone, position, text, wholeNumber, type ErrorTexts } from "./common";
 import { amountOf, lines, plain, rupees } from "./staff";
 
 const day = (t: ErrorTexts) => z.string().min(1, t.required);
@@ -34,6 +34,20 @@ export const taskSchema = (t: ErrorTexts, timeZone: string) =>
     detail: orNull(t, 1000),
     priority: z.string(),
     dueAt: optionalMoment(timeZone),
+  });
+
+export const journeySchema = (t: ErrorTexts) =>
+  z
+    .object({ stage: z.string(), status: z.string(), expectedArrivalDate: optionalDay, expectedDepartureDate: optionalDay, reason: text(t, 300) })
+    .refine((v) => !v.expectedArrivalDate || !v.expectedDepartureDate || v.expectedDepartureDate >= v.expectedArrivalDate, { path: ["expectedDepartureDate"], message: "The departure must be after the arrival." })
+    // The last step and the end of the journey are the same thing
+    .transform((v) => ({ ...v, status: v.stage === "COMPLETED" ? "COMPLETED" : v.status }));
+export const contactSchema = (t: ErrorTexts, timeZone: string) =>
+  z.object({
+    channel: z.string(),
+    fromPatient: z.string().transform((v) => v === "true"),
+    contactedAt: optionalMoment(timeZone).refine((v) => !v || Date.parse(v) <= Date.now(), "Choose a time in the past."),
+    summary: text(t, 2000),
   });
 
 export const noteSchema = (t: ErrorTexts) => z.object({ body: text(t, 4000) });
@@ -72,6 +86,8 @@ export const serviceSchema = (t: ErrorTexts) =>
     toPlace: orNull(t, 160),
     amountInr: rupees(t),
     partnerId: optionalChoice,
+    flightNumber: orNull(t, 20),
+    documentId: optionalChoice,
   });
 
 export const transportSchema = (t: ErrorTexts) =>
@@ -89,6 +105,7 @@ export const transportSchema = (t: ErrorTexts) =>
     vehicle: orNull(t, 120),
     amountInr: rupees(t),
     partnerId: optionalChoice,
+    position,
   });
 
 export const stayBookingSchema = (t: ErrorTexts) =>
@@ -103,6 +120,7 @@ export const stayBookingSchema = (t: ErrorTexts) =>
       nightlyRateInr: optionalNumber("Enter an amount in rupees.", 1_000_000),
       confirmationCode: orNull(t, 80),
       partnerId: optionalChoice,
+      roomType: orNull(t, 60),
     })
     .refine((v) => v.checkOut > v.checkIn, { path: ["checkOut"], message: "The check-out must be after the check-in." });
 
@@ -119,6 +137,7 @@ export const accommodationSchema = (t: ErrorTexts) =>
     amenities: lines(t, { count: 20, length: 60 }),
     wheelchairAccessible: z.boolean(),
     active: z.boolean(),
+    position,
   });
 
 export const invoiceSchema = (t: ErrorTexts) =>

@@ -9,7 +9,7 @@ const headers = [
   { key: "X-Frame-Options", value: "DENY" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "Cross-Origin-Opener-Policy", value: "same-origin-allow-popups" },
-  { key: "Permissions-Policy", value: "camera=(self), microphone=(self), geolocation=(), usb=(), browsing-topics=()" },
+  { key: "Permissions-Policy", value: "camera=(self), microphone=(self), geolocation=(), usb=()" },
   ...(production ? [{ key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" }] : []),
 ];
 
@@ -27,7 +27,11 @@ const nextConfig: NextConfig = {
     // Copies of public data stay in memory, where they have a limit. On the disk nobody would ever delete them
     isrFlushToDisk: false,
   },
-  headers: async () => [{ source: "/:path*", headers }],
+  headers: async () => [
+    { source: "/:path*", headers },
+    // The names of the 3D models and their pictures change with their content
+    { source: "/organs/:file*", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
+  ],
   rewrites: async () => [{ source: "/api/v1/:path*", destination: `${backend}/api/v1/:path*` }],
 };
 

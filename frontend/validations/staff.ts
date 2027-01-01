@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { dayIn, fromLocalInput } from "@/lib/time";
-import { email, INDIA, optionalText, text, wholeNumber, type ErrorTexts } from "./common";
+import { email, INDIA, optionalText, position, text, wholeNumber, type ErrorTexts } from "./common";
 
 /** The pages of the staff are in English, and so are the messages that only they see. */
 
@@ -50,6 +50,16 @@ export const proposeSchema = (t: ErrorTexts) =>
     language: z.string().min(2, t.required),
     interpreterRequired: z.boolean(),
     noteToPatient: optionalText(t, 600),
+  });
+
+export const rescheduleSchema = (t: ErrorTexts) => z.object({ slotIds: z.array(z.string()).length(1, "Choose the new time."), reason: text(t, 400) });
+
+export const validitySchema = (t: ErrorTexts) =>
+  z.object({
+    validUntil: z
+      .string()
+      .min(1, t.required)
+      .refine((v) => v > dayIn(INDIA) && v <= dayIn(INDIA, 180), "Choose a day within the next 180 days."),
   });
 
 export const assessmentSchema = (t: ErrorTexts) =>
@@ -128,6 +138,7 @@ export const hospitalSchema = (t: ErrorTexts) =>
     languages: z.array(z.string()).min(1, "Choose at least one language.").max(20, "Choose up to twenty languages."),
     specialtySlugs: z.array(z.string()).min(1, "Choose at least one specialty.").max(12, "Choose up to twelve specialties."),
     featured: z.boolean(),
+    position,
   });
 
 export const packageSchema = (t: ErrorTexts) =>

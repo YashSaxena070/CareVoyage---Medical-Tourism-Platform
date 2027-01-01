@@ -1,0 +1,275 @@
+/* Parts of the light pages: glass windows, soft spheres, big type, the timeline and the orbits. */
+@layer components {
+  /*
+   * Sections far away from the screen rest: the browser neither draws nor moves them. The size is a first guess, until
+   * `components/site/resting.ts` has measured them.
+   */
+  .rests {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 52rem;
+    overflow-clip-margin: 5rem;
+  }
+
+  /* A large window with rounded corners. Spheres shine through it. */
+  .window {
+    position: relative;
+    isolation: isolate;
+    overflow: clip;
+    border-radius: clamp(1.75rem, 3.4vw, 3rem);
+    background: linear-gradient(165deg, #fff 0%, #eff0ff 44%, #dfe2ff 100%);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.9), 0 2.5rem 5rem -3.25rem rgb(46 42 150 / 0.4);
+  }
+  .window-night {
+    background:
+      radial-gradient(70% 90% at 88% 8%, rgb(110 96 255 / 0.5), transparent 70%),
+      radial-gradient(60% 90% at 6% 96%, rgb(214 78 160 / 0.32), transparent 70%),
+      linear-gradient(150deg, #0d0f2e, #1a1a52 58%, #2a2678);
+    color: #fff;
+  }
+
+  .orb {
+    --ball: radial-gradient(circle at 34% 28%, #c3ceff 0, #8b9dff 34%, #625cf2 68%, #4a36c9 100%);
+    position: absolute;
+    aspect-ratio: 1;
+    opacity: var(--shine, 0.5);
+    pointer-events: none;
+
+    /* The soft edge is a mask, drawn once. A blur filter looks the same, but costs time again for every picture of a moving ball. */
+    &::before {
+      --soft: var(--blur, 2.4rem);
+      content: "";
+      position: absolute;
+      inset: calc(var(--soft) * -2);
+      background: var(--ball);
+      mask-image: radial-gradient(
+        closest-side,
+        #000 calc(100% - var(--soft) * 4),
+        rgb(0 0 0 / 0.84) calc(100% - var(--soft) * 3),
+        rgb(0 0 0 / 0.5) calc(100% - var(--soft) * 2),
+        rgb(0 0 0 / 0.16) calc(100% - var(--soft)),
+        transparent
+      );
+    }
+  }
+  .orb-pink {
+    --ball: radial-gradient(circle at 34% 28%, #ffd6ec, #ff9ccd 42%, #b06bf2 100%);
+  }
+  .orb-sky {
+    --ball: radial-gradient(circle at 34% 28%, #e3f2ff, #93c7ff 44%, #5b8bff 100%);
+  }
+
+  /* A small glass ball that holds an icon */
+  .bubble {
+    display: grid;
+    flex: none;
+    place-items: center;
+    border-radius: 50%;
+    color: var(--brand-700);
+    background: radial-gradient(circle at 32% 20%, #fff 0, #eceeff 42%, #c9ceff 100%);
+    box-shadow: inset 0 -0.4rem 0.8rem rgb(101 92 246 / 0.24), inset 0 2px 3px #fff, 0 0.7rem 1.4rem -0.6rem rgb(74 64 232 / 0.5);
+  }
+  .bubble-night {
+    color: #fff;
+    background: radial-gradient(circle at 32% 20%, rgb(255 255 255 / 0.5) 0, rgb(150 156 255 / 0.3) 46%, rgb(110 104 240 / 0.34) 100%);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.28), inset 0 -0.4rem 0.8rem rgb(20 18 80 / 0.4), 0 0.8rem 1.6rem -0.7rem rgb(4 5 30 / 0.8);
+  }
+  /* Lets a picture through, but text on it stays easy to read */
+  .glass-strong {
+    background: linear-gradient(160deg, rgb(255 255 255 / 0.92), rgb(255 255 255 / 0.82));
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.9), 0 2.5rem 4rem -2.25rem rgb(10 12 50 / 0.6);
+    backdrop-filter: blur(22px) saturate(1.5);
+  }
+  .glass-white {
+    background: linear-gradient(160deg, rgb(255 255 255 / 0.86), rgb(255 255 255 / 0.6));
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.9), 0 1.5rem 3rem -1.9rem rgb(46 42 150 / 0.4);
+    backdrop-filter: blur(18px) saturate(1.4);
+  }
+
+  /* Huge decorative type */
+  .giant {
+    font-size: clamp(3.75rem, 11.5vw, 11.5rem);
+    font-weight: 500;
+    line-height: 1;
+    letter-spacing: -0.06em;
+    white-space: nowrap;
+
+    &:lang(ar) {
+      letter-spacing: 0;
+      line-height: 1.4;
+    }
+  }
+  .text-shine {
+    background: linear-gradient(98deg, var(--ink-950) 8%, var(--brand-600) 56%, #a45cf0);
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .text-pale {
+    background: linear-gradient(180deg, #c3c8ff, #dcdfff);
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  /* Stations on a line. The line fills while the page scrolls, and its dot stays at the same height of the screen. */
+  .timeline {
+    position: relative;
+    padding-inline-start: 3.25rem;
+
+    & > ol {
+      display: grid;
+      gap: 0.9rem;
+    }
+    @media (width >= 48rem) {
+      padding-inline-start: 4.5rem;
+
+      & > ol {
+        gap: 1.1rem;
+      }
+    }
+  }
+  .timeline-line {
+    position: absolute;
+    inset-block: 1.5rem;
+    inset-inline-start: 1.15rem;
+    width: 3px;
+    border-radius: 2px;
+    background: var(--brand-200);
+
+    & > .fill {
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background: linear-gradient(180deg, var(--sky), var(--brand-600) 55%, #d25bb8);
+      transform-origin: top;
+    }
+    /* As long as the line, with the ball at its end: so it can move by its own length, without a new layout */
+    & > .dot {
+      position: absolute;
+      inset: 0;
+
+      &::before {
+        content: "";
+        position: absolute;
+        top: 100%;
+        left: 50%;
+        width: 1.35rem;
+        height: 1.35rem;
+        margin: -0.675rem;
+        border-radius: 50%;
+        background: radial-gradient(circle at 34% 28%, #fff, #b7bdff 45%, var(--brand-600));
+        box-shadow: 0 0 0 5px rgb(255 255 255 / 0.85), 0 0 0 6px var(--brand-200), 0 0.6rem 1.4rem rgb(74 64 232 / 0.55);
+      }
+    }
+  }
+  .timeline-night .timeline-line {
+    background: rgb(255 255 255 / 0.2);
+
+    & > .dot::before {
+      box-shadow: 0 0 0 5px rgb(255 255 255 / 0.16), 0 0 1.6rem rgb(169 173 255 / 0.9);
+    }
+  }
+
+  /* A card with notches where a boarding card would be torn off */
+  .ticket-top,
+  .ticket-bottom {
+    --hole: transparent 0.8rem, #000 0.84rem;
+    mask-repeat: no-repeat;
+    mask-size: 51% 100%;
+  }
+  .ticket-top {
+    mask-image: radial-gradient(circle at 0 100%, var(--hole)), radial-gradient(circle at 100% 100%, var(--hole));
+    mask-position: 0 0, 100% 0;
+  }
+  .ticket-bottom {
+    mask-image: radial-gradient(circle at 0 0, var(--hole)), radial-gradient(circle at 100% 0, var(--hole));
+    mask-position: 0 0, 100% 0;
+  }
+
+  /* Labels on rotating circles stay upright, because they turn the other way round */
+  .orbits {
+    position: relative;
+    aspect-ratio: 1;
+    container-type: inline-size;
+  }
+  .orbit-ring {
+    position: absolute;
+    inset: calc(50cqw - var(--far));
+    border-radius: 50%;
+    border: 1px solid var(--brand-300);
+
+    /* A light that runs around the circle */
+    &::before {
+      content: "";
+      position: absolute;
+      inset: -2px;
+      border-radius: 50%;
+      padding: 3px;
+      background: conic-gradient(transparent 68%, var(--brand-500) 98%, #fff);
+      mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+      animation: orbit var(--round) linear infinite;
+    }
+    &:nth-of-type(2)::before {
+      animation-direction: reverse;
+      transform: scaleX(-1);
+    }
+  }
+  .orbit-place {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 0;
+    height: 0;
+    transform: rotate(var(--at)) translateX(var(--far)) rotate(calc(var(--at) * -1));
+
+    & > span {
+      position: absolute;
+      display: block;
+      width: max-content;
+      translate: -50% -50%;
+      animation: orbit var(--round, 60s) linear infinite reverse;
+    }
+  }
+
+  /* Cards of a pile stay at the top while the next one slides over them */
+  .pile {
+    display: grid;
+    gap: 1.25rem;
+  }
+  .pile > li {
+    position: sticky;
+    top: calc(6rem + var(--i, 0) * 1.1rem);
+  }
+}
+
+@keyframes travel-down {
+  from {
+    transform: translateY(-100%);
+  }
+}
+@keyframes light-up {
+  from {
+    opacity: 0.5;
+  }
+}
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .timeline-line {
+      view-timeline: --way block;
+    }
+    .timeline-line > .fill {
+      animation: journey-draw linear both;
+      animation-timeline: --way;
+      animation-range: cover 40vh cover calc(100% - 60vh);
+    }
+    .timeline-line > .dot {
+      animation: travel-down linear both;
+      animation-timeline: --way;
+      animation-range: cover 40vh cover calc(100% - 60vh);
+    }
+    .timeline > ol > li {
+      animation: light-up linear both;
+      animation-timeline: view();
+      animation-range: cover 12vh cover 30vh;
+    }
+  }
+}

@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
+import { CallToAction } from "@/components/site/call-to-action";
 import { PageIntro, Section } from "@/components/site/section";
-import { SiteLink } from "@/components/site/site-link";
-import { Button } from "@/components/ui/button";
 import { pageMetadata } from "@/lib/server/metadata";
 import { getDictionary } from "@/lib/server/request";
+import { cn } from "@/lib/utils";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { about } = await getDictionary();
@@ -11,23 +11,21 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function AboutPage() {
-  const { about: t, common } = await getDictionary();
+  const { about: t, common, home } = await getDictionary();
   return (
     <>
-      <PageIntro title={t.title} text={t.text} />
+      <PageIntro title={t.title} text={t.text} model="heart" />
       <Section>
-        <div className="grid gap-x-16 gap-y-12 md:grid-cols-2">
-          {t.sections.map((s) => (
-            <section key={s.title}>
-              <h2 className="display text-2xl">{s.title}</h2>
-              <p className="mt-3 leading-7 text-navy-800">{s.text}</p>
+        <div data-reveal="list" className="grid gap-4 md:grid-cols-2">
+          {t.sections.map((s, i) => (
+            <section key={s.title} className={cn("rounded-[2rem] p-8 sm:p-10", i % 3 ? "sheet" : "window")}>
+              <h2 className="display text-3xl md:text-4xl">{s.title}</h2>
+              <p className="mt-5 text-lg leading-8 text-ink-800">{s.text}</p>
             </section>
           ))}
         </div>
-        <Button asChild size="lg" className="mt-14">
-          <SiteLink href="/contact">{common.nav.contact}</SiteLink>
-        </Button>
       </Section>
+      <CallToAction title={home.ctaTitle} text={home.ctaText} href="/contact" label={common.nav.contact} />
     </>
   );
 }

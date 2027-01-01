@@ -18,6 +18,7 @@ import com.carevoyage.notification.entity.NotificationType;
 import com.carevoyage.notification.service.NotificationService;
 import com.carevoyage.patient.entity.PatientProfile;
 import com.carevoyage.patient.repository.PatientProfileRepository;
+import com.carevoyage.patient.service.JourneyService;
 import com.carevoyage.patient.service.PatientNeedsCoordinator;
 import com.carevoyage.user.entity.RoleCode;
 import com.carevoyage.user.entity.User;
@@ -58,6 +59,7 @@ public class AssignmentServiceImpl implements AssignmentService {
     private final NotificationService notifications;
     private final SettingsService settings;
     private final AuditService audit;
+    private final JourneyService journey;
     private final JdbcClient jdbc;
     private final Clock clock;
 
@@ -131,6 +133,7 @@ public class AssignmentServiceImpl implements AssignmentService {
         a.setAssignedAt(clock.instant());
         a.setReason(reason.length() > 400 ? reason.substring(0, 400) : reason);
         assignments.saveAndFlush(a);
+        journey.assignCoordinator(patient.getId(), coordinatorId);
         User coordinator = users.findById(coordinators.findById(coordinatorId).orElseThrow().getUserId()).orElseThrow();
         audit.record(actor, "COORDINATOR_ASSIGNED", "patient", patient.getId(), patient.getId(), coordinator.getFullName() + " (" + method + "): " + a.getReason());
         notifications.notify(patient.getUser(), NotificationType.COORDINATOR_ASSIGNED, "/patient/messages", coordinator.getFullName());

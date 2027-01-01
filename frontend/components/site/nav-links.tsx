@@ -21,8 +21,8 @@ export function NavLinks({ items, label }: { items: NavItem[]; label: string }) 
               href={href}
               aria-current={isCurrent(path, href) ? "page" : undefined}
               className={cn(
-                "relative block rounded-md px-2.5 py-2 text-[0.9375rem] font-medium whitespace-nowrap text-navy-800 outline-none transition-colors hover:text-teal-700 focus-visible:ring-3 focus-visible:ring-ring/50",
-                "aria-[current=page]:text-teal-700 aria-[current=page]:after:absolute aria-[current=page]:after:inset-x-2.5 aria-[current=page]:after:-bottom-[1.1rem] aria-[current=page]:after:h-0.5 aria-[current=page]:after:bg-teal-600",
+                "block rounded-full px-2 py-2 text-[0.9375rem] min-[82rem]:px-3 font-medium whitespace-nowrap text-ink-800 outline-none transition-colors hover:bg-brand-100 hover:text-ink-950 focus-visible:ring-3 focus-visible:ring-ring/50",
+                "aria-[current=page]:bg-brand-100 aria-[current=page]:text-brand-800",
               )}
             >
               {text}

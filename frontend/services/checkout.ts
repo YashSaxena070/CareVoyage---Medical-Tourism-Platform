@@ -17,7 +17,7 @@ declare global {
 
 const SCRIPT = "https://checkout.razorpay.com/v1/checkout.js";
 
-function loadCheckout() {
+export function loadCheckout() {
   if (window.Razorpay) return Promise.resolve();
   return new Promise<void>((resolve, reject) => {
     const script = document.createElement("script");
@@ -46,6 +46,8 @@ export async function openCheckout(order: PaymentOrder, payer: { name: string; e
       name: "CareVoyage",
       description: order.description,
       prefill: payer,
+      // Nobody has to decide whether the provider may keep the card
+      remember_customer: false,
       theme: { color: "#0f766e" },
       handler: (result: RazorpayResult) => {
         api

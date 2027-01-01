@@ -88,7 +88,9 @@ services:
       S3_REGION: ${S3_REGION:-ap-south-1}
       S3_ACCESS_KEY: ${S3_ACCESS_KEY:-}
       S3_SECRET_KEY: ${S3_SECRET_KEY:-}
-      SMTP_HOST: ${SMTP_HOST:?SMTP_HOST is missing}
+      # Emails go through Resend when its key is set, otherwise through SMTP. The backend stops when both are missing
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      SMTP_HOST: ${SMTP_HOST:-}
       SMTP_PORT: ${SMTP_PORT:-587}
       SMTP_USERNAME: ${SMTP_USERNAME:-}
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
@@ -97,8 +99,8 @@ services:
       RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET:?RAZORPAY_KEY_SECRET is missing}
       PAYMENT_WEBHOOK_SECRET: ${PAYMENT_WEBHOOK_SECRET:?PAYMENT_WEBHOOK_SECRET is missing}
       VIDEO_BASE_URL: ${VIDEO_BASE_URL:?VIDEO_BASE_URL is missing}
-      VIDEO_APP_ID: ${VIDEO_APP_ID:-}
-      VIDEO_APP_SECRET: ${VIDEO_APP_SECRET:-}
+      VIDEO_APP_ID: ${VIDEO_APP_ID:?VIDEO_APP_ID is missing}
+      VIDEO_APP_SECRET: ${VIDEO_APP_SECRET:?VIDEO_APP_SECRET is missing}
       CLAMAV_HOST: clamav
       GEO_COUNTRY_HEADER: ${GEO_COUNTRY_HEADER:-}
       GEO_MAXMIND_DATABASE: ${GEO_MAXMIND_DATABASE:-}
@@ -111,6 +113,9 @@ services:
       S3_KMS_KEY_ID:
       EXCHANGE_RATE_URL:
       EXCHANGE_RATE_PROVIDER:
+      STRIPE_SECRET_KEY:
+      STRIPE_WEBHOOK_SECRET:
+      OVERPASS_URL:
       WHATSAPP_ENABLED:
       WHATSAPP_PHONE_NUMBER_ID:
       WHATSAPP_ACCESS_TOKEN:
@@ -136,8 +141,10 @@ services:
       AI_INTERNAL_TOKEN: ${AI_INTERNAL_TOKEN:?AI_INTERNAL_TOKEN is missing}
       AI_LLM_ENABLED: ${AI_LLM_ENABLED:-false}
       AI_LLM_PATIENT_DATA: ${AI_LLM_PATIENT_DATA:-false}
+      AI_LLM_PROVIDER:
       AI_MODEL:
       ANTHROPIC_API_KEY:
+      GROQ_API_KEY:
     networks: [assist]
 
   clamav:

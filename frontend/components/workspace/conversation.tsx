@@ -58,7 +58,7 @@ export function Conversation({ path, patient, tools, onRead }: Props) {
                 const own = m.fromPatient === patient;
                 return (
                   <li key={m.id} className={cn("flex flex-col", own ? "items-end" : "items-start")}>
-                    <p dir="auto" className={cn("max-w-[85%] rounded-xl px-4 py-3 leading-6 break-words whitespace-pre-line sm:max-w-[70%]", own ? "rounded-ee-sm bg-teal-50" : "rounded-es-sm bg-mist")}>
+                    <p dir="auto" className={cn("max-w-[85%] rounded-xl px-4 py-3 leading-6 break-words whitespace-pre-line sm:max-w-[70%]", own ? "rounded-ee-sm bg-brand-50" : "rounded-es-sm bg-mist")}>
                       {m.body}
                     </p>
                     <p className="mt-1 px-1 text-xs text-slate">

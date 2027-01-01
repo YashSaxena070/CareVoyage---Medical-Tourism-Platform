@@ -20,7 +20,7 @@ export interface Place {
 }
 
 const TRIGGER =
-  "inline-flex h-8 items-center gap-1.5 rounded-md px-2 text-[0.8125rem] text-white/90 outline-none transition-colors hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-teal-300 aria-expanded:bg-white/10";
+  "inline-flex h-8 items-center gap-1.5 rounded-full px-2.5 text-[0.8125rem] text-ink-800 outline-none transition-colors hover:bg-white/70 hover:text-ink-950 focus-visible:ring-3 focus-visible:ring-ring/50 aria-expanded:bg-white/70";
 
 export function VisitorMenu({ countries, currencies, country, currency }: { countries: Place[]; currencies: string[]; country: string; currency: string }) {
   const t = useMessages("common");
@@ -86,7 +86,7 @@ export function VisitorMenu({ countries, currencies, country, currency }: { coun
 }
 
 /** Changing the language loads the page again, because the text direction and every text change with it. */
-export function LanguageMenu({ dark = true }: { dark?: boolean }) {
+export function LanguageMenu() {
   const t = useMessages("common");
   const locale = useLocale();
   const pathname = usePathname();
@@ -100,7 +100,7 @@ export function LanguageMenu({ dark = true }: { dark?: boolean }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        className={dark ? TRIGGER : "inline-flex h-9 items-center gap-1.5 rounded-md px-2.5 text-sm text-navy-800 outline-none hover:bg-mist focus-visible:ring-3 focus-visible:ring-ring/50"}
+        className={TRIGGER}
         aria-label={`${t.visitor.language}: ${LOCALE_NAMES[locale]}`}
       >
         <LanguagesIcon className="size-3.5" aria-hidden="true" />

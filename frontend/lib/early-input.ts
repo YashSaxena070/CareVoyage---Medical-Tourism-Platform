@@ -4,6 +4,7 @@ interface EarlyInput {
   fields: Map<Field, string>;
   form?: HTMLFormElement;
   button?: HTMLElement | null;
+  late: number;
   end: () => void;
 }
 
@@ -17,9 +18,10 @@ declare global {
  * A page is visible before its scripts have started, on a slow connection for several seconds. Without help, the browser would send a form
  * by itself in that time and write every field, even a password, into the address. Text typed so far would disappear as soon as the page
  * starts. So the first script of every page holds a form back and remembers the text, and `passOnEarlyInput` hands both over.
+ * If the page has not started after a while, `data-plain` shows everything that waits for its entrance (app/styles/motion.css).
  */
 export const EARLY_INPUT_SCRIPT = `(() => {
-  const early = { fields: new Map() };
+  const early = { fields: new Map(), late: setTimeout(() => document.documentElement.setAttribute("data-plain", ""), 6000) };
   const typed = (e) => early.fields.set(e.target, e.target.value);
   const sent = (e) => {
     e.preventDefault();
@@ -38,6 +40,7 @@ export function passOnEarlyInput() {
   const early = window.earlyInput;
   if (!early) return;
   delete window.earlyInput;
+  clearTimeout(early.late);
   early.end();
   for (const [field, text] of early.fields) {
     if (!field.isConnected || ["file", "checkbox", "radio"].includes(field.type)) continue;

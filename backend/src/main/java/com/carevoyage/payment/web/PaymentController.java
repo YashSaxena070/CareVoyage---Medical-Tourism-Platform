@@ -1,15 +1,20 @@
 package com.carevoyage.payment.web;
 
+import com.carevoyage.common.error.ApiException;
 import com.carevoyage.common.security.AuthUser;
 import com.carevoyage.common.web.Me;
 import com.carevoyage.common.web.PageResponse;
 import com.carevoyage.payment.dto.PaymentDtos.CheckoutResult;
 import com.carevoyage.payment.dto.PaymentDtos.DecisionNote;
+import com.carevoyage.payment.dto.PaymentDtos.GatewayCheck;
+import com.carevoyage.payment.dto.PaymentDtos.GatewayView;
 import com.carevoyage.payment.dto.PaymentDtos.InvoiceRequest;
 import com.carevoyage.payment.dto.PaymentDtos.InvoiceView;
 import com.carevoyage.payment.dto.PaymentDtos.OfflinePaymentRequest;
 import com.carevoyage.payment.dto.PaymentDtos.PayRequest;
+import com.carevoyage.payment.dto.PaymentDtos.PaymentOption;
 import com.carevoyage.payment.dto.PaymentDtos.PaymentOrder;
+import com.carevoyage.payment.dto.PaymentDtos.PaymentStep;
 import com.carevoyage.payment.dto.PaymentDtos.PaymentView;
 import com.carevoyage.payment.dto.PaymentDtos.RefundRequest;
 import com.carevoyage.payment.dto.PaymentDtos.RefundView;
@@ -17,6 +22,7 @@ import com.carevoyage.payment.dto.PaymentDtos.SandboxOutcome;
 import com.carevoyage.payment.dto.PaymentDtos.WebhookEventView;
 import com.carevoyage.payment.entity.InvoiceStatus;
 import com.carevoyage.payment.entity.InvoiceType;
+import com.carevoyage.payment.entity.PaymentProvider;
 import com.carevoyage.payment.entity.PaymentStatus;
 import com.carevoyage.payment.entity.RefundStatus;
 import com.carevoyage.payment.service.InvoiceService;
@@ -24,6 +30,7 @@ import com.carevoyage.payment.service.PaymentService;
 import com.carevoyage.payment.service.RefundService;
 import com.carevoyage.payment.service.WebhookService;
 
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -40,7 +47,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-import jakarta.validation.Valid;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -75,8 +82,23 @@ public class PaymentController {
 
     @PostMapping("/patient/invoices/{id}/pay")
     @PreAuthorize("hasAuthority('patient.self')")
-    PaymentOrder pay(@PathVariable UUID id, @Valid @RequestBody PayRequest request, @Me AuthUser me) {
-        return payments.pay(me, id, request.currency());
+    PaymentOrder pay(@PathVariable UUID id, @Valid @RequestBody PayRequest request, @RequestHeader(name = "Idempotency-Key", required = false) String key, @Me AuthUser me) {
+        if (key != null && !key.matches("[\\w-]{8,80}")) {
+            throw ApiException.badRequest("INVALID_IDEMPOTENCY_KEY", "The Idempotency-Key has 8 to 80 letters, digits or hyphens.");
+        }
+        return payments.pay(me, id, request, key);
+    }
+
+    @GetMapping("/patient/payment-options")
+    @PreAuthorize("hasAuthority('patient.self')")
+    List<PaymentOption> options() {
+        return payments.options();
+    }
+
+    @PostMapping("/patient/payments/{id}/refresh")
+    @PreAuthorize("hasAuthority('patient.self')")
+    PaymentView refresh(@PathVariable UUID id, @Me AuthUser me) {
+        return payments.refresh(me, id);
     }
 
     @PostMapping("/patient/payments/{id}/confirm")
@@ -96,6 +118,12 @@ public class PaymentController {
     PageResponse<PaymentView> payments(@RequestParam(required = false) PaymentStatus status, @RequestParam(required = false) UUID patientId, @RequestParam(required = false) UUID invoiceId,
                                        @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size, @Me AuthUser me) {
         return payments.search(me, status, patientId, invoiceId, page, size);
+    }
+
+    @GetMapping("/agency/payments/{id}/trail")
+    @PreAuthorize("hasAuthority('invoice.manage')")
+    List<PaymentStep> trail(@PathVariable UUID id, @Me AuthUser me) {
+        return payments.trail(me, id);
     }
 
     @PostMapping("/agency/invoices")
@@ -162,10 +190,23 @@ public class PaymentController {
         return webhooks.events(status, page, size);
     }
 
+    @GetMapping("/admin/payment-gateways")
+    @PreAuthorize("hasAuthority('settings.manage')")
+    List<GatewayView> gateways() {
+        return webhooks.gateways();
+    }
+
+    /** Asks the provider itself, so that a wrong key shows up before the first patient pays. */
+    @PostMapping("/admin/payment-gateways/{provider}/check")
+    @PreAuthorize("hasAuthority('settings.manage')")
+    GatewayCheck check(@PathVariable PaymentProvider provider) {
+        return webhooks.check(provider);
+    }
+
     /** Called by the gateway. Authenticated by the signature over the raw body, not by a login. */
     @PostMapping("/webhooks/payments/{provider}")
-    Map<String, String> webhook(@PathVariable String provider, @RequestBody byte[] body, @RequestHeader(name = "X-Razorpay-Signature", required = false) String signature,
-                                @RequestHeader(name = "X-Razorpay-Event-Id", required = false) String eventId) {
-        return Map.of("result", webhooks.receive(provider, body, signature, eventId));
+    Map<String, String> webhook(@PathVariable String provider, @RequestBody byte[] body, @RequestHeader(name = "X-Razorpay-Signature", required = false) String razorpay,
+                                @RequestHeader(name = "X-Razorpay-Event-Id", required = false) String eventId, @RequestHeader(name = "Stripe-Signature", required = false) String stripe) {
+        return Map.of("result", webhooks.receive(provider, body, "stripe".equalsIgnoreCase(provider) ? stripe : razorpay, eventId));
     }
 }

@@ -10,11 +10,12 @@ How to install, update, back up and watch the production server. All commands ru
 | Domain | An A record, and an AAAA record if the server has IPv6. Ports 80 and 443 open, SSH only from your addresses |
 | S3 bucket | Private, all public access blocked, versioning on, a rule that deletes old versions after 30 days (otherwise erased documents live on). An access key that may only read, write and delete objects of this bucket |
 | Second S3 bucket | For copies of the backups: another region or provider, own access key without the right to delete, object lock for 30 days |
-| Email | An SMTP service. SPF, DKIM and DMARC for the domain, otherwise codes land in the spam folder |
-| Razorpay | Account with international payments. Webhook `https://DOMAIN/api/v1/webhooks/payments/razorpay` with the events `payment.authorized`, `payment.captured`, `payment.failed`, `refund.processed`, `refund.failed`, and the value of `PAYMENT_WEBHOOK_SECRET` |
-| Video | Your own Jitsi server with JWT access ([handbook](https://jitsi.github.io/handbook/docs/devops-guide/devops-guide-docker/)). The public server is refused |
+| Email | Resend with a verified domain, or an SMTP service. SPF, DKIM and DMARC for the domain, otherwise codes land in the spam folder. See 8.10 |
+| Razorpay | Account with "International payments" switched on, otherwise cards from abroad and other currencies are refused. Ask Razorpay for a limit per payment that covers your largest invoice. Webhook `https://DOMAIN/api/v1/webhooks/payments/razorpay` with the events `payment.authorized`, `payment.captured`, `payment.failed`, `refund.processed`, `refund.failed`, and the value of `PAYMENT_WEBHOOK_SECRET` |
+| Stripe (optional) | For payments from abroad next to Razorpay, see 8.10 |
+| Video | Your own Jitsi server with JWT access ([handbook](https://jitsi.github.io/handbook/docs/devops-guide/devops-guide-docker/)). The public server is refused, and so is a server without `VIDEO_APP_ID` and `VIDEO_APP_SECRET` |
 | Key pair for backups | Made on **another** computer, see 8.5 |
-| Optional | WhatsApp Business with an approved template named `carevoyage_update` in English, a MaxMind database, an API key for Claude |
+| Optional | WhatsApp Business with an approved template named `carevoyage_update` in English, a MaxMind database, an API key for Claude or Groq |
 
 ## 8.2 Before real patients come
 
@@ -27,7 +28,8 @@ How to install, update, back up and watch the production server. All commands ru
 - [ ] A backup was restored on another computer with the private key (8.5)
 - [ ] `ALERT_EMAIL` received a test alert (8.6)
 - [ ] Every member of staff has their own account and a second factor, no shared accounts
-- [ ] One inquiry was played through with an invented patient: registration, identity check, hospital, video call, quotation, payment of a small amount, refund
+- [ ] One inquiry was played through with an invented patient: registration, identity check, documents, hospital, video call, quotation, payment of a small amount with each gateway, refund, travel plan
+- [ ] Administration → payments → gateways: every connected gateway answers, its webhook has arrived
 - [ ] Every price has a source and a date, every hospital and doctor was checked by a person
 
 ## 8.3 First installation
@@ -169,9 +171,9 @@ Also use a free external service that opens the website every minute, because a 
 | SlowAnswers | Which address is slow? Grafana shows it. Then the slow queries of PostgreSQL |
 | DatabaseConnectionsUsedUp | Requests wait for the database. Look for long queries: `SELECT * FROM pg_stat_activity WHERE state <> 'idle'` |
 | BackendMemoryLow, ServerMemoryLow | Raise the limits in `compose.prod.yaml` or the size of the server |
-| MessagesNotSent, MessagesFailed | Is the SMTP service working, is the password right? Administration → messages shows each reason |
-| PaymentWebhookFailed | Administration → payments shows the message of the gateway. Compare it with the Razorpay dashboard |
-| PaymentsNotReconciled | Payments without a final state for a day. Look them up in the Razorpay dashboard |
+| MessagesNotSent, MessagesFailed | Is the email service working, are key or password right? Administration → settings shows the reason of each message and sends it again |
+| PaymentWebhookFailed | Administration → payments shows the message of the gateway. Compare it with the dashboard of Razorpay or Stripe |
+| PaymentsNotReconciled | Payments without a final state for a day. Look them up in the dashboard of the gateway |
 | IdentityChecksWaiting | Patients wait for more than two days. An administrator distributes the work |
 | ScheduledJobFailed | The name of the job is in the message, the reason in the log |
 | ManyFailedLogins, ManyRequestsRefused, ManyForbiddenRequests | Possibly an attack. The log of `proxy` shows the addresses. Block them in the firewall or the CDN |
@@ -220,3 +222,72 @@ Repeat the test on your own server before launch, the numbers of a laptop are on
 Set `TRUSTED_PROXIES` to the networks of the CDN. Otherwise all visitors share the address of the CDN and its limits.
 `GEO_COUNTRY_HEADER` names the header with the country, for example `CF-IPCountry`. It is only trusted when it comes through the
 CDN, so close ports 80 and 443 for everybody else. Do not cache `/api` and the dashboards.
+
+## 8.10 Connect the services
+
+Keys belong into `.env.production` (on your own computer into `.env`), never into Git or a chat. After a change restart the backend.
+Administration → settings lists all integrations with their state, and administration → payments → gateways asks a gateway whether its
+key works.
+
+### Email with Resend
+
+1. Create an account at Resend, add your domain and enter the DNS records that Resend shows (SPF, DKIM, and your own DMARC record). Wait until the domain is "verified".
+2. Create an API key with the right "Sending access" for this domain only.
+3. Set `RESEND_API_KEY` and `MAIL_FROM`, for example `MAIL_FROM=CareVoyage <care@your-domain>`. The key wins over SMTP.
+
+To try it without a domain, use `MAIL_FROM=CareVoyage <onboarding@resend.dev>`. Resend then delivers only to the address of your account.
+Invented addresses like those of the demo accounts are never handed to Resend. The free plan has a daily limit: enough
+for tests, not for real operation.
+
+### Razorpay
+
+| | Test | Production |
+| --- | --- | --- |
+| Key | `rzp_test_…` | `rzp_live_…`, after Razorpay has activated the account |
+| Settings | `PAYMENT_PROVIDER=razorpay`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` | the same |
+| Webhook | Cannot reach your computer. The platform asks for the result itself | See 8.1, with `PAYMENT_WEBHOOK_SECRET` |
+
+Without "International payments" on the account, write `INR` into the setting `payments.razorpay_currencies`. Then nobody is offered
+a currency that the account refuses.
+
+### Stripe
+
+Payments in INR always stay with Razorpay. Stripe takes the currencies in the setting `payments.stripe_currencies`.
+
+1. **Account.** Businesses in India cannot sign up on the website, they ask Stripe for an invitation. Stripe accepts registered businesses (no private persons), wants a purpose code for exports, and has a limit for each payment. Ask whether medical facilitation is accepted, and which currencies and which limit you get. Until then the switch stays off.
+2. **Key.** Test mode: `STRIPE_SECRET_KEY=sk_test_…`. Production: better a restricted key (`rk_live_…`) that may write Checkout Sessions and refunds. The backend refuses live keys next to demo data, and does not start with a key but without `STRIPE_WEBHOOK_SECRET`.
+3. **Webhook.** Address `https://DOMAIN/api/v1/webhooks/payments/stripe`, events `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired`, `refund.updated`, `refund.failed`. Its secret (`whsec_…`) is `STRIPE_WEBHOOK_SECRET`. On your own computer the [Stripe CLI](https://docs.stripe.com/stripe-cli) forwards the messages and shows a secret:
+
+   ```bash
+   stripe listen --forward-to localhost:3000/api/v1/webhooks/payments/stripe
+   ```
+
+4. **Switch.** Administration → payments → gateways → "Check the connection". Then set `payments.stripe_enabled` to `true` and `payments.stripe_currencies` to what Stripe approved. `payments.international_gateway` says which gateway is asked first.
+5. **Try it** with an invented patient, a foreign currency and a [test card](https://docs.stripe.com/testing). Then a refund: ask for it as a coordinator, approve it as an administrator.
+
+Hospital charges are never collected through a gateway. The platform refuses to start a payment for such an invoice, because the money
+belongs to the hospital. Change this only with contracts and with the written consent of the payment provider.
+
+### Video with Jitsi
+
+Install Jitsi with JWT access (`ENABLE_AUTH=1`, `AUTH_TYPE=jwt`), and use its `JWT_APP_ID` and `JWT_APP_SECRET` as `VIDEO_APP_ID` and
+`VIDEO_APP_SECRET`. Every participant gets a pass for one room and one appointment. Try to open the address of a room without
+a pass: the server has to refuse it.
+
+### Documents with your own MinIO
+
+Any S3-compatible storage works: `S3_ENDPOINT` for the backend, `S3_PUBLIC_ENDPOINT` for the browser, `S3_PATH_STYLE=true`, a private bucket
+with versioning and encryption, and an access key for this bucket only.
+
+### Maps
+
+No key is needed. The [rules for map pictures](https://operations.osmfoundation.org/policies/tiles/) of OpenStreetMap allow normal use by a small website and forbid heavy use. With
+many visitors, get map pictures from another provider or your own server: the address is in `frontend/components/map/leaflet-map.tsx` and in the content
+security policy in `frontend/proxy.ts`. The hotel search asks a public Overpass server and keeps each answer for a week. `OVERPASS_URL`
+names another server. Hotels from the map have no price and no contract: somebody has to call them before they become a place to stay.
+
+### Reading scans
+
+The image of the AI service contains Tesseract with English, German, French and Arabic. Without Docker install it on the computer, otherwise
+only the text layer of PDF files is read. The result is a reading aid for the member of staff who checks the document. It changes
+nothing by itself, and it needs the consent of the patient.

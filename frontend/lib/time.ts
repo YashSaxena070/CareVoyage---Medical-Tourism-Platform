@@ -1,3 +1,6 @@
+/** The time zone of the agency and of all hospitals. */
+export const INDIA = "Asia/Kolkata";
+
 /** The wall clock of a place at a given moment, as "2026-12-23T14:30". */
 export function toLocalInput(value: string | Date, timeZone: string) {
   const format = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });

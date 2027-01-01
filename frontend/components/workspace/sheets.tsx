@@ -21,7 +21,7 @@ export function Amount({ value, converted, currency, className }: { value: numbe
   const locale = useLocale();
   return (
     <span className={cn("block", className)}>
-      <span className="font-semibold text-navy-950 tabular-nums">{money(value, "INR", locale)}</span>
+      <span className="font-semibold text-ink-950 tabular-nums">{money(value, "INR", locale)}</span>
       {converted != null && currency && currency !== "INR" && (
         <span className="block text-sm font-normal text-slate tabular-nums">{fill(t.about, { amount: money(converted, currency, locale) })}</span>
       )}
@@ -67,7 +67,7 @@ function Lines({ lines }: { lines: Line[] }) {
           <tr key={i} className="align-top">
             <td className="py-3.5">
               {line.kind && <span className="block text-slate">{line.kind}</span>}
-              <span lang="en" className="font-medium break-words text-navy-950">
+              <span lang="en" className="font-medium break-words text-ink-950">
                 {line.description}
               </span>
               {line.quantity !== 1 && (

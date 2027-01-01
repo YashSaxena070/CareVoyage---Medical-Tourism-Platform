@@ -6,10 +6,11 @@ journey with a personal coordinator: visa, flights, hotel, rides, payment and fo
 
 | Part | Built with |
 | --- | --- |
-| Website and six dashboards | Next.js 16, React 19, TypeScript, Tailwind CSS, shadcn/ui, TanStack Query, React Hook Form, Zod, Recharts |
+| Website and six dashboards | Next.js 16, React 19, TypeScript, Tailwind CSS, shadcn/ui, TanStack Query, React Hook Form, Zod, Recharts, Leaflet, WebGL 2 for the 3D models |
 | Backend | Java 21, Spring Boot 4.1, Spring Security, Spring Data JPA, Flyway, OpenAPI |
 | Data | PostgreSQL 18, Redis 8, private S3-compatible storage |
-| AI service | Python 3.13, FastAPI, Tesseract OCR, optional language model (Claude) |
+| AI service | Python 3.13, FastAPI, Tesseract OCR, optional language model (Claude, or an open model at Groq) |
+| Services | Razorpay, Stripe, Resend or SMTP, Jitsi, OpenStreetMap, exchange rates without a key. All of them are optional during development |
 | Operations | Docker Compose, Caddy, GitHub Actions, Prometheus, Grafana, encrypted backups |
 
 **Every hospital, doctor, price, patient and story in the demo data is fictional** and marked as such on the screen. A
@@ -50,7 +51,10 @@ cd frontend && npm ci && npm run dev
 
 On Windows without Git Bash the backend starts with `.\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=dev"`. Then open
 <http://localhost:3000>. Emails are not sent: `http://localhost:8080/api/v1/dev/outbox?recipient=<address>` shows them. The API is
-described at <http://localhost:8080/swagger-ui.html>.
+described at <http://localhost:8080/swagger-ui.html>. The backend and the AI service read the same `.env` file as Docker.
+
+The health page of the backend uses port 8081, like the bundler of React Native. If that one is running, add `MANAGEMENT_PORT=8082` to
+`.env`.
 
 `npm run dev` builds each page when you open it for the first time. The finished website is faster: `npm run build && npm start`.
 
@@ -65,8 +69,9 @@ Reading scans also needs [Tesseract](https://tesseract-ocr.github.io/tessdoc/Ins
 
 ## Demo accounts
 
-All addresses end with `@carevoyage.example`. They share one password, which is in
-[application-dev.yml](backend/src/main/resources/application-dev.yml) (`carevoyage.demo.password`).
+All addresses end with `@carevoyage.example`. They share one password: `DEMO_PASSWORD` in your `.env`, or without it the one in
+[application-dev.yml](backend/src/main/resources/application-dev.yml) (`carevoyage.demo.password`). When you change it, all demo
+accounts have the new password after the next start of the backend.
 
 | Sign in as | Who | What you see |
 | --- | --- | --- |
@@ -86,10 +91,10 @@ All addresses end with `@carevoyage.example`. They share one password, which is 
 
 ### A tour in ten minutes
 
-1. **Visitor**: open the website, choose your country at the top, and compare the costs of a treatment. Market prices, hospital estimates and the source of each number are kept apart. Try `/de`, `/fr` and `/ar`.
+1. **Visitor**: open the website and choose a specialty, for example cardiology. Turn the heart, touch the places on it and see the treatment, the usual price and the doctors that belong to it. Then choose your country at the top and compare the costs. Market prices, hospital estimates and the source of each number are kept apart. Try `/de`, `/fr` and `/ar`.
 2. **`daniel.whitford`**: compare two quotations side by side, look at the provisional one, open the PDF.
 3. **`claire.dubois`**: travel plan, then pay an invoice with the test gateway.
-4. **`coordinator`**: identity check of Jonas Keller. Start it, open the passport, confirm it. Then suggest hospitals for his inquiry.
+4. **`coordinator`**: identity check of Jonas Keller. Start it, open the passport, confirm it. Open his record, accept his documents or send one back, look at his journey with its case number. Then suggest hospitals for his inquiry.
 5. **`jonas.keller`**: allow the hospital to see the records. Only now can the coordinator forward the case.
 6. **`desk.samavani`** and **`dr.venkataraman`**: accept a case, offer times, write an assessment, prepare a quotation.
 7. **`admin`**: approve the package and the certificate that are waiting, look at the analytics and find your own steps in the audit trail.
@@ -102,34 +107,64 @@ cd frontend && npm run lint && npx next typegen && npm run typecheck && npm test
 cd ai-service && pip install -r requirements-dev.txt && ruff check . && python -m pytest
 ```
 
-The browser tests need the running platform with demo data and without limits, because all requests come from one address:
+The browser tests need the running platform with demo data and without limits, because all requests come from one address. The
+other two settings keep them away from Razorpay and the language model, whatever your `.env` says:
 
 ```bash
-RATE_LIMIT_ENABLED=false docker compose up --build --detach --wait
+RATE_LIMIT_ENABLED=false PAYMENT_PROVIDER=sandbox AI_LLM_ENABLED=false docker compose up --build --detach --wait
 cd frontend && npx playwright install chromium && npx playwright test
 ```
 
-They open every page of every role, follow all links, check accessibility and four screen sizes, and play a new patient
-from the registration to the hospital. `E2E_URL` names another address, `E2E_BROWSER=msedge` or `chrome` uses an installed
+They open every page of every role, follow all links, check accessibility and four screen sizes, play a new patient
+from the registration to the hospital (`onboarding.spec.ts`), and try the daily work: moving a consultation, putting a journey on hold, a
+flight with its ticket, hotels from the map, an urgent task, the gateways (`care.spec.ts`). `E2E_URL` names another address, `E2E_BROWSER=msedge` or `chrome` uses an installed
 browser. `node scripts/load-test.mjs` measures the speed.
+
+`motion.spec.ts` tests the 3D view and the animations. All other browser tests ask for less motion, as some visitors do. Test machines
+have no graphics card, so the website shows its still pictures there. One test makes the browser draw the 3D view all the same.
 
 When a request or an answer of the API changes, run `npm run types` in `frontend`. It writes `types/api.ts` from the Java records, and CI
 compares both.
 
 ## Language model
 
-The AI service works with fixed rules until you switch on a language model. It uses Claude (`claude-opus-5-6`, change it with `AI_MODEL`):
+The AI service works with fixed rules until you switch on a language model with `AI_LLM_ENABLED=true` and one of these keys, in `.env`
+or on a server in `.env.production` (there also `AI_OFFLINE=false`):
 
-```bash
-ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart
-```
+| Key | Model (change it with `AI_MODEL`) |
+| --- | --- |
+| `ANTHROPIC_API_KEY` | Claude, `claude-opus-5-6`. On your own computer `ant auth login` works too ([ant CLI](https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart)) |
+| `GROQ_API_KEY` | An open model at Groq, `openai/gpt-oss-120b` |
 
-* On your computer: start the AI service with `AI_LLM_ENABLED=true`.
-* With Docker, on servers and in CI: set `AI_LLM_ENABLED=true` and `ANTHROPIC_API_KEY` in `.env` or `.env.production`, on a server also `AI_OFFLINE=false`.
+With both keys `AI_LLM_PROVIDER` decides (`anthropic` or `groq`). The model answers questions of visitors. Names, contact details and
+identity numbers that are recognised are removed first. Questions about symptoms, emergencies or the price of a treatment do not go
+to the model: fixed answers lead to a doctor or to the comparison page. The rules also take over when the model is slow, refuses or
+has reached the limit of your account.
 
 Text of patients is only sent when `AI_LLM_PATIENT_DATA=true` **and** the patient agreed. Read
-[7.3 in the security document](docs/07-security-and-privacy.md) first: you need a contract, and Claude Opus 5.6 keeps data for 30 days.
-When the model refuses an answer, a fallback on the side of the provider may answer with another Claude model.
+[7.3 in the security document](docs/07-security-and-privacy.md) first: you need a contract with the provider.
+
+## Payments with Razorpay
+
+The demo pays with a built-in test gateway. For the test mode of Razorpay set `PAYMENT_PROVIDER=razorpay`, `RAZORPAY_KEY_ID` and
+`RAZORPAY_KEY_SECRET` in `.env`. The key begins with `rzp_test_`, and no money moves. A live key is refused next to demo data.
+
+* Try it as `claire.dubois`: open an invoice, choose Indian rupees, then Netbanking and "Success" on the page of the test bank.
+* Cards from abroad and other currencies need "International payments", which you switch on in the settings of your Razorpay account.
+* Razorpay cannot send messages to your own computer. The platform asks for the result itself, right after the payment and again every 15 minutes.
+
+## Stripe, Resend and the other services
+
+Every service is switched on with settings, and [8.10 in the operations document](docs/08-operations.md) explains each step for test and production.
+
+| Service | Settings in `.env` | Without them |
+| --- | --- | --- |
+| Stripe, for currencies other than INR | `STRIPE_SECRET_KEY` (`sk_test_…`), `STRIPE_WEBHOOK_SECRET`, and the switch `payments.stripe_enabled` in the administration | Razorpay or the test gateway takes all payments |
+| Resend, for real emails | `MAIL_ENABLED=true`, `RESEND_API_KEY`, `MAIL_FROM` | Emails are shown in the test mailbox |
+| Your own Jitsi server | `VIDEO_BASE_URL`, `VIDEO_APP_ID`, `VIDEO_APP_SECRET` | The public server, rooms with secret names |
+| Maps and hotels | none | They work at once with OpenStreetMap |
+
+Patients can only pay in currencies that a connected gateway takes. Hospital charges are never collected here.
 
 ## Production
 
@@ -169,6 +204,7 @@ docs/         the documents above
 ## Limits you should know
 
 * CareVoyage organises journeys. No part of it diagnoses, recommends a treatment or decides who may be treated.
-* Flights, hotels and rides are booked by people and entered by hand. The data model has room for booking services later.
+* The 3D models are drawings that code has made for this website. They explain where a treatment happens and are no medical pictures. A doctor should look at them and at their short texts before the first real patient does.
+* Flights, hotels, rides and identity checks are the work of people, who enter the results by hand. Hospitals and doctors are added by hand too, there is no connection to the system of a hospital.
 * The dashboards of the staff are in English. Website and patient area are in English, German, French and Arabic, and native speakers should read the translations.
-* Razorpay, WhatsApp, Jitsi, S3 and the language model were tested against stand-ins, because they need your accounts.
+* Razorpay was tested in its test mode, the language model with Groq, the maps with OpenStreetMap. Stripe, Resend, WhatsApp, Jitsi, S3 and Claude were tested against stand-ins, because they need your accounts. Try each one with its own test mode before you rely on it.

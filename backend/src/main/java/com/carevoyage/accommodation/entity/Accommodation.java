@@ -1,17 +1,19 @@
 package com.carevoyage.accommodation.entity;
 
 import com.carevoyage.common.entity.BaseEntity;
+import com.carevoyage.common.geo.GeoPoint;
 
+import jakarta.persistence.Column;
+import jakarta.persistence.Embedded;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.Table;
 import lombok.Getter;
 import lombok.Setter;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
-import jakarta.persistence.Table;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
@@ -30,6 +32,9 @@ public class Accommodation extends BaseEntity {
     private String address;
     private UUID nearHospitalId;
     private BigDecimal distanceKm;
+
+    @Embedded
+    private GeoPoint position;
     private BigDecimal nightlyRateInr;
     private int maxGuests = 2;
 

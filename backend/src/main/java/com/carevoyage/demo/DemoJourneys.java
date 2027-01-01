@@ -1,12 +1,15 @@
 package com.carevoyage.demo;
 
 import com.carevoyage.common.error.ApiException;
+import com.carevoyage.common.geo.GeoPoint;
 import com.carevoyage.common.security.AuthUser;
 import com.carevoyage.consultation.dto.ConsultationDtos.ProposeConsultationRequest;
 import com.carevoyage.consultation.dto.ConsultationDtos.SlotRequest;
 import com.carevoyage.consultation.service.ConsultationService;
 import com.carevoyage.consultation.service.SlotService;
+import com.carevoyage.coordinator.dto.CoordinatorDtos.ContactRequest;
 import com.carevoyage.coordinator.dto.CoordinatorDtos.TaskRequest;
+import com.carevoyage.coordinator.entity.ContactChannel;
 import com.carevoyage.coordinator.entity.TaskPriority;
 import com.carevoyage.coordinator.entity.TaskType;
 import com.carevoyage.coordinator.service.MessageService;
@@ -21,7 +24,11 @@ import com.carevoyage.inquiry.dto.LeadDtos.LeadRequest;
 import com.carevoyage.inquiry.entity.LeadType;
 import com.carevoyage.inquiry.service.InquiryService;
 import com.carevoyage.inquiry.service.LeadService;
+import com.carevoyage.medicaldocument.dto.DocumentDtos.DocumentReview;
+import com.carevoyage.medicaldocument.entity.DocumentReviewStatus;
 import com.carevoyage.medicaldocument.entity.DocumentType;
+import com.carevoyage.medicaldocument.service.DocumentService;
+import com.carevoyage.patient.entity.JourneyStatus;
 import com.carevoyage.patient.service.DataRightsService;
 import com.carevoyage.payment.dto.PaymentDtos.InvoiceItemRequest;
 import com.carevoyage.payment.dto.PaymentDtos.InvoiceRequest;
@@ -97,6 +104,7 @@ public class DemoJourneys implements ApplicationRunner {
     private final Clock clock;
     private final SlotService slots;
     private final VerificationService verifications;
+    private final DocumentService documents;
     private final InquiryService inquiries;
     private final ConsultationService consultations;
     private final QuotationService quotations;
@@ -180,12 +188,12 @@ public class DemoJourneys implements ApplicationRunner {
         story.at(139, () -> {
             AuthUser c = story.coordinator(t);
             itineraries.saveService(c, t.patientId, null, new ServiceBookingRequest(TravelServiceType.FLIGHT, BookingStatus.COMPLETED, "London to Kochi, two travellers", "Aisle seats with extra leg room", "Demo Airways",
-                    "DEMO7K", story.moment(119), story.moment(118), "London", "Kochi", BigDecimal.valueOf(148_000), null));
+                    "DEMO7K", story.moment(119), story.moment(118), "London", "Kochi", BigDecimal.valueOf(148_000), null, "CV 512", null));
             itineraries.saveService(c, t.patientId, null, new ServiceBookingRequest(TravelServiceType.VISA, BookingStatus.COMPLETED, "Medical visa and attendant visa", "Invitation letter sent by the hospital", null, null,
-                    null, null, null, null, BigDecimal.valueOf(18_000), null));
+                    null, null, null, null, BigDecimal.valueOf(18_000), null, null, null));
             itineraries.saveTransport(c, t.patientId, null, new TransportRequest(TravelServiceType.AIRPORT_PICKUP, BookingStatus.COMPLETED, story.moment(118), "Kochi airport, arrivals", "Backwater Recovery Residences",
-                    "DM204", 2, true, "Anil Varghese", "+91 00000 00000", "White van with ramp", BigDecimal.valueOf(3_200), partner("travel")));
-            itineraries.saveStay(c, t.patientId, null, new StayRequest(stay("Backwater Recovery Residences"), BookingStatus.COMPLETED, story.day(110), story.day(95), 2, true, null, "BRR-118", partner("travel")));
+                    "DM204", 2, true, "Anil Varghese", "+91 00000 00000", "White van with ramp", BigDecimal.valueOf(3_200), partner("travel"), null));
+            itineraries.saveStay(c, t.patientId, null, new StayRequest(stay("Backwater Recovery Residences"), BookingStatus.COMPLETED, story.day(110), story.day(95), 2, true, null, "BRR-118", partner("travel"), "Twin room"));
         });
         story.plan(t, 118, 118, 95, "Kochi", 1, ItineraryStatus.ARRIVED, null);
         story.treat(t, 116, 110, PALMGROVE);
@@ -219,9 +227,9 @@ public class DemoJourneys implements ApplicationRunner {
         UUID[] invoice = new UUID[1];
         story.at(40, () -> {
             AuthUser c = story.coordinator(t);
-            itineraries.saveStay(c, t.patientId, null, new StayRequest(stay("Marina Rest House"), BookingStatus.IN_PROGRESS, story.day(6), story.day(-27), 2, true, null, "MRH-552", partner("travel")));
+            itineraries.saveStay(c, t.patientId, null, new StayRequest(stay("Marina Rest House"), BookingStatus.IN_PROGRESS, story.day(6), story.day(-27), 2, true, null, "MRH-552", partner("travel"), "Twin room"));
             itineraries.saveTransport(c, t.patientId, null, new TransportRequest(TravelServiceType.AIRPORT_PICKUP, BookingStatus.COMPLETED, story.moment(6), "Chennai airport, arrivals", "Marina Rest House", "DM318", 2, false,
-                    "Ravi Kumar", "+91 00000 00000", "Silver sedan", BigDecimal.valueOf(2_400), partner("travel")));
+                    "Ravi Kumar", "+91 00000 00000", "Silver sedan", BigDecimal.valueOf(2_400), partner("travel"), null));
             invoice[0] = invoices.create(c, new InvoiceRequest(t.patientId, InvoiceType.TRAVEL, null, LocalDate.now(clock).plusDays(10), "Guest house and transfers in Chennai", BigDecimal.valueOf(5),
                     List.of(new InvoiceItemRequest("Guest house, 33 nights", 33, BigDecimal.valueOf(3_200)), new InvoiceItemRequest("Airport pickup", 1, BigDecimal.valueOf(2_400))))).id();
             invoices.issue(c, invoice[0]);
@@ -259,10 +267,10 @@ public class DemoJourneys implements ApplicationRunner {
         story.at(12, () -> {
             AuthUser c = story.coordinator(t);
             itineraries.saveService(c, t.patientId, null, new ServiceBookingRequest(TravelServiceType.VISA, BookingStatus.IN_PROGRESS, "Medical visa and attendant visa", "Invitation letter issued, appointment requested", null, null,
-                    null, null, null, null, BigDecimal.valueOf(18_000), null));
-            itineraries.saveStay(c, t.patientId, null, new StayRequest(stay("Backwater Recovery Residences"), BookingStatus.CONFIRMED, story.day(-24), story.day(-47), 2, true, null, "BRR-204", partner("travel")));
+                    null, null, null, null, BigDecimal.valueOf(18_000), null, null, null));
+            itineraries.saveStay(c, t.patientId, null, new StayRequest(stay("Backwater Recovery Residences"), BookingStatus.CONFIRMED, story.day(-24), story.day(-47), 2, true, null, "BRR-204", partner("travel"), "Twin room"));
             pickup[0] = itineraries.saveTransport(c, t.patientId, null, new TransportRequest(TravelServiceType.AIRPORT_PICKUP, BookingStatus.CONFIRMED, story.moment(-16), "Kochi airport, arrivals",
-                    "Palmgrove Orthopaedic Centre", "DM512", 2, true, null, null, null, BigDecimal.valueOf(3_200), partner("travel"))).entries().stream()
+                    "Palmgrove Orthopaedic Centre", "DM512", 2, true, null, null, null, BigDecimal.valueOf(3_200), partner("travel"), new GeoPoint(new BigDecimal("10.15194"), new BigDecimal("76.40194")))).entries().stream()
                     .filter(e -> e.type() == TravelServiceType.AIRPORT_PICKUP).findFirst().orElseThrow().id();
         });
         story.at(9, () -> partnerBookings.assignDriver(story.staff("travel"), pickup[0], new DriverRequest("Anil Varghese", "+91 00000 00000", "White van with ramp")));
@@ -283,6 +291,12 @@ public class DemoJourneys implements ApplicationRunner {
         story.at(5, () -> care.addNote(story.coordinator(t), t.patientId, "Prefers calls after 17:00 Paris time. Brother Hugo handles the flights."));
         story.at(1, () -> tasks.create(story.coordinator(t), new TaskRequest(t.patientId, null, TaskType.CALL, "Call Claire about the visa appointment", "Check invitation letter and hospital letter", TaskPriority.HIGH,
                 clock.instant().plus(Duration.ofDays(2)))));
+        story.at(0.5, () -> care.logContact(story.coordinator(t), t.patientId, new ContactRequest(ContactChannel.PHONE, true, "Claire asked which papers the consulate needs. I promised to send the list today.", null)));
+        story.at(0.4, () -> {
+            UUID letter = tasks.create(story.coordinator(t), new TaskRequest(t.patientId, null, TaskType.TRAVEL, "Get the hospital letter for the visa", "The consulate appointment is on Tuesday", TaskPriority.HIGH,
+                    clock.instant().plus(Duration.ofDays(1)))).id();
+            tasks.escalate(story.coordinator(t), letter, "The hospital has not answered for three days and the appointment cannot move.");
+        });
         story.settleDates(t);
     }
 
@@ -362,6 +376,7 @@ public class DemoJourneys implements ApplicationRunner {
             AuthUser c = story.coordinator(t);
             verifications.start(c, story.verificationOf(t));
             verifications.requestResubmission(c, story.verificationOf(t), new ResubmissionRequest("The photo page is cut off at the bottom. Please photograph the whole page in daylight.", List.of("Passport photo page, complete and in focus")));
+            documents.review(c, t.documents.getFirst(), new DocumentReview(DocumentReviewStatus.REJECTED, "The second page of the letter is missing. Please scan both pages into one file."));
             inquiries.requestDocuments(c, t.inquiryId, new MissingDocumentsRequest(List.of("MRI report of the spine", "Blood test results"), "The hospital needs an MRI that is not older than six months."));
         });
     }
@@ -411,6 +426,7 @@ public class DemoJourneys implements ApplicationRunner {
         });
         if (p.ending() == Ending.CLOSED) {
             story.at(d - 9, () -> inquiries.close(story.coordinator(t), t.inquiryId, "The patient found an appointment closer to home."));
+            story.close(t, d - 9.1, JourneyStatus.CANCELLED, "The patient found an appointment closer to home.");
             story.finishTasks(t);
             return;
         }
@@ -423,6 +439,7 @@ public class DemoJourneys implements ApplicationRunner {
         if (p.ending() == Ending.DECLINED) {
             story.at(d - 23, () -> quotations.decline(t.me, t.quotations.get(p.hospital()), "I decided to have the treatment at home."));
             story.at(d - 24, () -> inquiries.close(story.coordinator(t), t.inquiryId, "The patient decided to have the treatment at home."));
+            story.close(t, d - 24.1, JourneyStatus.CANCELLED, "The patient decided to have the treatment at home.");
         } else {
             story.acceptAndPay(t, d - 20, p.hospital());
             story.plan(t, d - 26, d - 40, d - 56, city, 1, ItineraryStatus.CONFIRMED, null);
@@ -430,6 +447,7 @@ public class DemoJourneys implements ApplicationRunner {
             story.treat(t, d - 42, d - 47, p.hospital());
             story.plan(t, d - 56, d - 40, d - 56, city, 1, ItineraryStatus.COMPLETED, null);
             story.at(Math.max(1, d - 70), () -> reviews.submit(t.me, new ReviewRequest(p.rating(), "Well looked after", "The coordinator answered every question and the plan was clear from the first call.", p.name().split(" ")[0], false)));
+            story.close(t, Math.max(0.9, d - 72), JourneyStatus.COMPLETED, "The patient is back home and well.");
         }
         story.finishTasks(t);
     }

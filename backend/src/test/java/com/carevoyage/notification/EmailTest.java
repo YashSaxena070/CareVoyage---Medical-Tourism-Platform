@@ -4,10 +4,12 @@ import com.carevoyage.config.CareVoyageProperties;
 import com.carevoyage.notification.channel.DevOutbox;
 import com.carevoyage.notification.channel.EmailSender;
 import com.carevoyage.notification.channel.EmailTemplate;
+import com.carevoyage.notification.channel.ResendEmailSender;
 import com.carevoyage.notification.channel.SmtpEmailSender;
 import com.carevoyage.notification.entity.NotificationType;
 import com.carevoyage.notification.service.LocalizedName;
 import com.carevoyage.notification.web.DevOutboxController;
+import com.carevoyage.support.OutsideWorld;
 import com.carevoyage.support.TestSettings;
 import com.carevoyage.travel.entity.BookingStatus;
 import com.carevoyage.travel.entity.TravelServiceType;
@@ -17,6 +19,7 @@ import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.JavaMailSenderImpl;
+import org.springframework.web.client.RestClient;
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -31,6 +34,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 import java.util.Properties;
+import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -39,6 +43,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class EmailTest {
     /** Accepts one message and returns everything the client sent. */
@@ -73,7 +78,7 @@ class EmailTest {
             Properties timeouts = mail.getJavaMailProperties();
             timeouts.put("mail.smtp.timeout", "5000");
             timeouts.put("mail.smtp.localhost", "test");
-            String id = new SmtpEmailSender(mail, TestSettings.create()).send("patient@example.com", "Your code is 123456", "Hello", "/verify-email");
+            String id = new SmtpEmailSender(mail, TestSettings.create()).send(UUID.randomUUID(), "patient@example.com", "Your code is 123456", "Hello", "/verify-email");
             String text = received.get(10, TimeUnit.SECONDS);
             assertThat(id).isNotBlank();
             assertThat(text).contains("RCPT TO:<patient@example.com>", "From: CareVoyage <no-reply@example.org>", "Subject: Your code is 123456", "https://carevoyage.example.org/verify-email", "multipart/");
@@ -85,10 +90,38 @@ class EmailTest {
     void messagesAreKeptOnlyWithoutAMailServer() {
         ApplicationContextRunner start = new ApplicationContextRunner().withInitializer(c -> c.getEnvironment().setActiveProfiles("dev"))
                 .withBean(JavaMailSender.class, JavaMailSenderImpl::new).withBean(CareVoyageProperties.class, TestSettings::create)
-                .withUserConfiguration(DevOutbox.class, DevOutboxController.class, SmtpEmailSender.class);
+                .withBean(RestClient.Builder.class, RestClient::builder).withUserConfiguration(DevOutbox.class, DevOutboxController.class, SmtpEmailSender.class, ResendEmailSender.class);
         start.run(c -> assertThat(c).hasSingleBean(DevOutboxController.class).getBean(EmailSender.class).isInstanceOf(DevOutbox.class));
         start.withPropertyValues("carevoyage.mail.enabled=true")
                 .run(c -> assertThat(c).doesNotHaveBean(DevOutboxController.class).getBean(EmailSender.class).isInstanceOf(SmtpEmailSender.class));
+        start.withPropertyValues("carevoyage.mail.enabled=true", "carevoyage.mail.resend-api-key=re_for-tests")
+                .run(c -> assertThat(c).doesNotHaveBean(DevOutboxController.class).getBean(EmailSender.class).isInstanceOf(ResendEmailSender.class));
+        start.withPropertyValues("carevoyage.mail.resend-api-key=re_for-tests").run(c -> assertThat(c).getBean(EmailSender.class).as("a key alone sends nothing").isInstanceOf(DevOutbox.class));
+    }
+
+    @Test
+    void resendReceivesEveryMessageOnceAndDecidesWhichProblemsPass() {
+        OutsideWorld world = OutsideWorld.start();
+        world.answer("/emails", 200, "{\"id\":\"49a3999c\"}");
+        ResendEmailSender resend = new ResendEmailSender(TestSettings.create(TestSettings.create().video(), TestSettings.mail("re_for-tests", world.url())), RestClient.builder());
+        UUID id = UUID.randomUUID();
+        assertThat(resend.send(id, "patient@carevoyage.org", "Your documents are approved", "Nothing else to do", "/patient/documents")).isEqualTo("49a3999c");
+        OutsideWorld.Call sent = world.calls("/emails").getFirst();
+        assertThat(sent.header("Authorization")).isEqualTo("Bearer re_for-tests");
+        assertThat(sent.header("Idempotency-Key")).as("a repeated attempt is the same message").isEqualTo(id.toString());
+        assertThat(sent.json().path("to").path(0).asString()).isEqualTo("patient@carevoyage.org");
+        assertThat(sent.json().path("from").asString()).isEqualTo("CareVoyage <no-reply@example.org>");
+        assertThat(sent.json().path("text").asString()).isEqualTo("Nothing else to do\n\nhttps://carevoyage.example.org/patient/documents");
+        assertThat(sent.json().path("html").asString()).contains("Your documents are approved");
+
+        assertThatThrownBy(() -> resend.send(id, "emma@patients.example", "Hello", "Hello", null)).isInstanceOf(EmailSender.Refused.class);
+        assertThat(world.calls("/emails")).as("invented addresses never reach the company").hasSize(1);
+        world.answer("/emails", 422, "{\"name\":\"validation_error\"}");
+        assertThatThrownBy(() -> resend.send(id, "wrong@carevoyage.org", "Hello", "Hello", null)).isInstanceOf(EmailSender.Refused.class);
+        for (int passing : List.of(401, 403, 429, 500)) {
+            world.answer("/emails", passing, "{\"name\":\"later\"}");
+            assertThatThrownBy(() -> resend.send(id, "patient@carevoyage.org", "Hello", "Hello", null)).isNotInstanceOf(EmailSender.Refused.class).hasMessageContaining(String.valueOf(passing)).hasMessageNotContaining("re_for-tests");
+        }
     }
 
     @Test

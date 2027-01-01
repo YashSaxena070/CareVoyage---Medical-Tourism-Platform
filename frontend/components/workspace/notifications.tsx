@@ -34,7 +34,7 @@ export function Notifications() {
         <Button variant="ghost" size="icon" className="relative" aria-label={fill(t.button, { count })}>
           <BellIcon className="size-5" />
           {unread > 0 && (
-            <span aria-hidden="true" className="absolute end-1 top-1 grid min-w-4.5 place-items-center rounded-full bg-teal-600 px-1 text-[0.6875rem] leading-4.5 font-semibold text-white tabular-nums">
+            <span aria-hidden="true" className="absolute end-1 top-1 grid min-w-4.5 place-items-center rounded-full bg-brand-600 px-1 text-[0.6875rem] leading-4.5 font-semibold text-white tabular-nums">
               {count}
             </span>
           )}
@@ -56,7 +56,7 @@ export function Notifications() {
             {feed.data?.page.items.map((n) => {
               const content = (
                 <>
-                  <span className={cn("mt-1.5 size-2 shrink-0 rounded-full", n.read ? "bg-transparent" : "bg-teal-600")} aria-hidden="true" />
+                  <span className={cn("mt-1.5 size-2 shrink-0 rounded-full", n.read ? "bg-transparent" : "bg-brand-600")} aria-hidden="true" />
                   <span className="min-w-0">
                     <span className={cn("block text-sm leading-5", !n.read && "font-semibold")}>{n.title}</span>
                     <span className="mt-0.5 line-clamp-2 text-sm leading-5 text-slate">{n.body}</span>
@@ -95,6 +95,11 @@ export function Notifications() {
               </Button>
             </div>
           )}
+        </div>
+        <div className="border-t border-line px-4 py-3">
+          <Link href="/account#emails" onClick={() => setOpen(false)} className="text-sm font-medium text-brand-700 hover:underline">
+            {t.choose}
+          </Link>
         </div>
       </PopoverContent>
     </Popover>

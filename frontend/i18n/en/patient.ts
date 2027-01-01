@@ -18,6 +18,13 @@ export const patient = {
   },
 
   status: {
+    journey: {
+      PENDING: "Not started yet",
+      IN_PROGRESS: "Under way",
+      ON_HOLD: "Paused",
+      COMPLETED: "Completed",
+      CANCELLED: "Ended",
+    },
     verification: {
       NOT_SUBMITTED: "Not sent yet",
       PENDING: "Waiting for review",
@@ -118,19 +125,24 @@ export const patient = {
     },
   },
 
-  /** The eleven stops of the journey. The text explains where the patient stands now. */
+  /** The sixteen stops of the journey. The text explains where the patient stands now. */
   stages: {
     REGISTRATION: { title: "Registration", text: "Your account is ready." },
-    VERIFICATION: { title: "Identity check", text: "We confirm who you are and prepare your inquiry." },
-    MEDICAL_REVIEW: { title: "Medical review", text: "A hospital is looking at your case." },
-    CONSULTATION: { title: "Consultation", text: "You speak with a doctor by video." },
-    QUOTATION: { title: "Quotation", text: "Compare the costs and take your time to decide." },
-    CONFIRMATION: { title: "Confirmation", text: "You have chosen a hospital. Now the planning starts." },
+    IDENTITY_VERIFICATION: { title: "Identity check", text: "We confirm who you are. Send your passport or national ID for review." },
+    MEDICAL_DOCUMENT_COLLECTION: { title: "Medical documents", text: "Send an inquiry with your reports, images and laboratory results." },
+    DOCUMENT_REVIEW: { title: "Document review", text: "Your coordinator checks your papers and looks for suitable hospitals." },
+    HOSPITAL_REFERRAL: { title: "Hospital review", text: "The hospitals you have allowed are looking at your case." },
+    DOCTOR_CONSULTATION: { title: "Consultation", text: "You speak with a doctor by video." },
+    TREATMENT_QUOTATION: { title: "Quotation", text: "The hospital works out the costs from the doctor's assessment." },
+    QUOTATION_APPROVAL: { title: "Your decision", text: "Compare the costs and take your time to decide." },
+    PAYMENT: { title: "Payment", text: "You have chosen a hospital. Now the open invoices are settled." },
     TRAVEL_PLANNING: { title: "Travel planning", text: "Visa, flights, pickup and a place to stay." },
     ARRIVAL: { title: "Arrival", text: "Welcome to India. Your coordinator is there for you." },
+    HOSPITAL_ADMISSION: { title: "Admission", text: "The hospital admits you and prepares the treatment." },
     TREATMENT: { title: "Treatment", text: "You are in the care of your hospital." },
     DISCHARGE: { title: "Discharge", text: "Your discharge papers are among your documents." },
-    FOLLOW_UP: { title: "Follow-up", text: "Your care team asks how you are recovering." },
+    POST_TREATMENT_FOLLOWUP: { title: "Follow-up", text: "Your care team asks how you are recovering." },
+    COMPLETED: { title: "Completed", text: "Your journey is complete. We wish you good health." },
   },
 
   actions: {
@@ -144,14 +156,18 @@ export const patient = {
     REVIEW_QUOTATION: { title: "Look at your quotation", text: "Compare the costs, then accept or decline.", button: "Open quotations" },
     PAY_INVOICE: { title: "Pay an open invoice", text: "At least one invoice is not paid yet.", button: "Open invoices" },
     ANSWER_FOLLOW_UP: { title: "Tell us how you are", text: "Your care team has a question about your recovery.", button: "Answer" },
+    REPLACE_DOCUMENT: { title: "Send a better version of a document", text: "One of your documents could not be accepted.", button: "See the reason" },
   },
 
   overview: {
     hello: "Hello {name}",
     number: "Patient number {number}",
+    caseId: "Case number {id}",
     next: "What to do next",
     nextNone: "Nothing is waiting for you. We write to you as soon as that changes.",
     journey: "Your journey",
+    paused: "Your journey is paused. Your coordinator tells you how it goes on.",
+    ended: "This journey has ended. You can send a new inquiry at any time.",
     consultation: "Next consultation",
     toConsultation: "Go to the consultation",
     coordinator: "Your coordinator",
@@ -192,9 +208,11 @@ export const patient = {
     text: "Only your care team and the hospitals you have allowed can open these files.",
     add: "Add a document",
     addText: "Enter the date of each report, so that doctors can see how recent it is.",
-    groups: { MEDICAL: "Medical records", DISCHARGE: "Papers from your hospital", TRAVEL: "Travel and visa", IDENTITY: "Identity documents" },
+    groups: { MEDICAL: "Medical records", DISCHARGE: "Papers from your hospital", TRAVEL: "Travel and visa", IDENTITY: "Identity documents", FINANCIAL: "Quotations and receipts" },
     none: "No documents yet",
     noneText: "Upload reports, prescriptions, laboratory results and images. You can attach them to an inquiry later.",
+    replace: "Send a better version",
+    replaceText: "The new file takes the place of {name}. We check it again.",
   },
 
   privacy: {
@@ -325,6 +343,10 @@ export const patient = {
     otherText: "The hospital receives your message and offers new times.",
     otherLabel: "Which days and hours suit you?",
     otherDone: "We have passed on your message",
+    move: "Ask for another time",
+    moveText: "Your booked time becomes free, and the hospital offers you new ones.",
+    calendar: "Add to my calendar",
+    month: "Your month",
     note: "Message from the hospital",
     fee: "Consultation fee",
     language: "Language",
@@ -390,6 +412,9 @@ export const patient = {
     from: "From",
     to: "To",
     flight: "Flight number",
+    airline: "Airline",
+    ticket: "Open the ticket",
+    room: "Room",
     passengers: "Passengers",
     wheelchair: "Wheelchair access",
     driver: "Driver",
@@ -464,10 +489,13 @@ export const patient = {
     payTitle: "Pay invoice {number}",
     payText: "Choose the currency you want to pay in. You enter your card details at the payment provider. We never see or store them.",
     currency: "Currency",
+    provider: "Payment provider",
     next: "Continue",
     charge: "You pay {amount}",
     chargeRate: "for {inr}, converted at {rate} ({provider})",
     toProvider: "Open the payment page",
+    leave: "The page of {provider} opens. After paying you come back here.",
+    left: "You left the payment page. No money was taken.",
     test: "This is a test system. No real money moves.",
     testSuccess: "Let the payment succeed",
     testFailure: "Let the payment fail",
@@ -480,6 +508,7 @@ export const patient = {
     date: "Date",
     method: "Paid with",
     refunded: "{amount} refunded",
+    refunding: "a refund is on its way",
   },
 
   followUps: {

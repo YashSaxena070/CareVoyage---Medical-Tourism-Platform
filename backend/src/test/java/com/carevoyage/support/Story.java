@@ -90,6 +90,7 @@ public class Story {
         verified();
         if (caseId == null) {
             UUID hospital = journey.hospital(HOSPITAL);
+            coordinator.post("/agency/documents/" + reportId + "/review", Map.of("status", "APPROVED")).ok();
             coordinator.post("/agency/inquiries/" + inquiryId + "/propose-hospitals", Map.of("hospitalIds", List.of(hospital), "message", "A good match.")).ok();
             api.post("/patient/inquiries/" + inquiryId + "/consent", Map.of("hospitalIds", List.of(hospital))).ok();
             caseId = UUID.fromString(coordinator.post("/agency/inquiries/" + inquiryId + "/forward").ok().find("/cases", "/hospitalId", hospital).path("id").asString());

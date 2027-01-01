@@ -71,7 +71,7 @@ export function RegisterForm({ countries, country }: { countries: string[]; coun
         </p>
         <div aria-hidden="true" className="mt-3 flex gap-1.5">
           {REGISTER_STEPS.map((_, i) => (
-            <span key={i} className={cn("h-1 flex-1 rounded-full transition-colors", i <= step ? "bg-teal-600" : "bg-teal-100")} />
+            <span key={i} className={cn("h-1 flex-1 rounded-full transition-colors", i <= step ? "bg-brand-600" : "bg-brand-100")} />
           ))}
         </div>
       </div>
@@ -129,7 +129,7 @@ export function RegisterForm({ countries, country }: { countries: string[]; coun
       {step === 0 && !name && (
         <p className="mt-8 border-t border-line pt-6 text-sm">
           {t.haveAccount}{" "}
-          <Link href="/login" className="font-medium text-teal-700 underline-offset-4 hover:underline">
+          <Link href="/login" className="font-medium text-brand-700 underline-offset-4 hover:underline">
             {texts.signIn.submit}
           </Link>
         </p>
@@ -143,7 +143,7 @@ function Policy({ text, mark, href, name }: { text: string; mark: string; href: 
   return (
     <>
       {before}
-      <SiteLink href={href} target="_blank" className="font-medium text-teal-700 underline underline-offset-4">
+      <SiteLink href={href} target="_blank" className="font-medium text-brand-700 underline underline-offset-4">
         {name}
       </SiteLink>
       {after}

@@ -6,7 +6,7 @@
 // of application-dev.yml) some of them sign in as demo patients. Start the platform with RATE_LIMIT_ENABLED=false, because
 // all visitors come from one address here. Never use it against a server with real patients.
 // The exit code is 1 when a limit is missed, so CI can use it.
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 
 const { values: options } = parseArgs({
@@ -29,11 +29,17 @@ const PATIENTS = ["margaret.holloway", "thomas.bergeron", "claire.dubois", "dani
 
 function password() {
   if (process.env.DEMO_PASSWORD) return process.env.DEMO_PASSWORD;
-  try {
-    return readFileSync(new URL("../backend/src/main/resources/application-dev.yml", import.meta.url), "utf8").match(/DEMO_PASSWORD:([^}]+)\}/)?.[1];
-  } catch {
-    return undefined;
+  // The backend takes it from the same places
+  const places = [
+    ["../.env", /^DEMO_PASSWORD=(.+)$/m],
+    ["../backend/src/main/resources/application-dev.yml", /DEMO_PASSWORD:([^}]+)\}/],
+  ];
+  for (const [file, pattern] of places) {
+    const url = new URL(file, import.meta.url);
+    const found = existsSync(url) && readFileSync(url, "utf8").match(pattern)?.[1].trim();
+    if (found) return found;
   }
+  return undefined;
 }
 
 /** Sends one request and remembers how long it took. */

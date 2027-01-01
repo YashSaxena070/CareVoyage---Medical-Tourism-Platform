@@ -1,9 +1,10 @@
 "use client";
 
+import { SparklesIcon } from "lucide-react";
 import { useState } from "react";
 import { HospitalCard, type SpecialtyIndex } from "@/components/site/cards";
+import { Orbs } from "@/components/site/decor";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { useLocale, useMessages } from "@/i18n/client";
 import { ApiError, publicApi } from "@/lib/api";
@@ -27,32 +28,33 @@ export function DiscoveryPanel({ specialties }: { specialties: SpecialtyIndex })
   };
 
   return (
-    <section aria-labelledby="discovery" className="mb-14 rounded-2xl border border-line bg-mist p-6 md:p-8">
-      <h2 id="discovery" className="text-lg font-semibold">
+    <section aria-labelledby="discovery" className="window window-night mb-14 p-7 sm:p-10">
+      <Orbs night />
+      <h2 id="discovery" className="display text-2xl text-white! md:text-4xl">
         {t.discoverTitle}
       </h2>
-      <p className="mt-1 text-slate">{t.discoverText}</p>
+      <p className="mt-3 max-w-2xl leading-7 text-white/90">{t.discoverText}</p>
       <form
         method="post"
-        className="mt-4 flex flex-wrap gap-3"
+        className="mt-7 flex flex-wrap gap-2 rounded-[2rem] bg-white p-2 focus-within:ring-4 focus-within:ring-brand-400 sm:flex-nowrap"
         onSubmit={(e) => {
           e.preventDefault();
           void search();
         }}
       >
-        <Input value={query} maxLength={600} onChange={(e) => setQuery(e.target.value)} aria-labelledby="discovery" className="min-w-0 flex-1 basis-72 bg-white" />
-        <Button type="submit" disabled={state.pending || query.trim().length < 3}>
-          {state.pending && <Spinner />}
+        <input value={query} maxLength={600} onChange={(e) => setQuery(e.target.value)} aria-labelledby="discovery" className="h-12 min-w-0 flex-1 basis-60 bg-transparent px-5 text-lg text-ink-950 outline-none" />
+        <Button type="submit" size="lg" disabled={state.pending || query.trim().length < 3} className="max-sm:w-full">
+          {state.pending ? <Spinner /> : <SparklesIcon aria-hidden="true" />}
           {t.discoverSubmit}
         </Button>
       </form>
       <div aria-live="polite">
-        {state.error && <p className="mt-4 text-sm text-red-700">{state.error}</p>}
+        {state.error && <p className="mt-5 rounded-2xl bg-red-50 px-5 py-3 text-sm text-red-700">{state.error}</p>}
         {state.result && (
-          <div className="mt-6">
-            <p className="max-w-[68ch] leading-7">{state.result.explanation}</p>
+          <div className="enter-sharp mt-7">
+            <p className="max-w-[68ch] text-lg leading-8 text-white">{state.result.explanation}</p>
             {state.result.hospitals.length > 0 && (
-              <ul className="mt-6 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+              <ul className="mt-7 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                 {state.result.hospitals.map((h) => (
                   <li key={h.id}>
                     <HospitalCard hospital={h} specialties={specialties} />
@@ -60,7 +62,7 @@ export function DiscoveryPanel({ specialties }: { specialties: SpecialtyIndex })
                 ))}
               </ul>
             )}
-            <p className="mt-5 text-sm text-slate">{t.notice}</p>
+            <p className="mt-6 text-sm text-white/90">{t.notice}</p>
           </div>
         )}
       </div>

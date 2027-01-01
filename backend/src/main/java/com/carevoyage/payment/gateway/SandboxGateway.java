@@ -1,10 +1,11 @@
 package com.carevoyage.payment.gateway;
 
 import com.carevoyage.common.crypto.Hashing;
-import com.carevoyage.common.error.ApiException;
 import com.carevoyage.config.CareVoyageProperties;
 import com.carevoyage.payment.entity.Payment;
 import com.carevoyage.payment.entity.PaymentProvider;
+import com.carevoyage.payment.entity.RefundStatus;
+import com.carevoyage.payment.gateway.PaymentGateway.GatewayOrder;
 import com.carevoyage.payment.gateway.PaymentGateway.GatewayRefund;
 
 import lombok.RequiredArgsConstructor;
@@ -43,8 +44,18 @@ public class SandboxGateway implements PaymentGateway {
     }
 
     @Override
-    public String createOrder(String reference, long amountMinor, String currency) {
-        return "order_sbx_" + HexFormat.of().formatHex(Hashing.randomBytes(10));
+    public boolean testMode() {
+        return true;
+    }
+
+    @Override
+    public String checkAccount() {
+        return "The test gateway is part of this platform";
+    }
+
+    @Override
+    public GatewayOrder createOrder(Payment payment, String description) {
+        return new GatewayOrder("order_sbx_" + HexFormat.of().formatHex(Hashing.randomBytes(10)), null);
     }
 
     @Override
@@ -54,7 +65,12 @@ public class SandboxGateway implements PaymentGateway {
 
     @Override
     public GatewayRefund refund(String paymentId, long amountMinor, String reference) {
-        return new GatewayRefund("rfnd_sbx_" + HexFormat.of().formatHex(Hashing.randomBytes(10)), true);
+        return lookUpRefund("rfnd_sbx_" + HexFormat.of().formatHex(Hashing.randomBytes(10)));
+    }
+
+    @Override
+    public GatewayRefund lookUpRefund(String refundId) {
+        return new GatewayRefund(refundId, RefundStatus.COMPLETED);
     }
 
     @Override
@@ -65,7 +81,7 @@ public class SandboxGateway implements PaymentGateway {
     @Override
     public GatewayEvent verifyAndParse(byte[] body, String signature, String eventId) {
         if (signature == null || !Hashing.constantTimeEquals(sign(body), signature)) {
-            throw ApiException.unauthorized("INVALID_SIGNATURE", "The webhook signature is not valid.");
+            throw PaymentGateway.wrongSignature();
         }
         return format.read(body, eventId);
     }

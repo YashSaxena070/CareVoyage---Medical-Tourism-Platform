@@ -48,7 +48,7 @@ public class DataRightsServiceImpl implements DataRightsService {
     private static final String ENDED = "CASE WHEN status IN ('REQUESTED', 'CONFIRMED') THEN 'CANCELLED' ELSE status END";
 
     private static final List<String> ERASURE = List.of("""
-            UPDATE medical_documents SET original_filename = 'erased', deleted_at = COALESCE(deleted_at, now()), deleted_by = COALESCE(deleted_by, :by),
+            UPDATE medical_documents SET original_filename = 'erased', review_reason = CASE WHEN review_reason IS NULL THEN NULL ELSE 'Erased' END, deleted_at = COALESCE(deleted_at, now()), deleted_by = COALESCE(deleted_by, :by),
                 retention_until = LEAST(retention_until, now()), updated_at = now() WHERE patient_id = :patient""",
             "DELETE FROM document_extractions WHERE document_id IN (SELECT id FROM medical_documents WHERE patient_id = :patient)",
             "UPDATE patient_consents SET revoked_at = COALESCE(revoked_at, now()), updated_at = now() WHERE patient_id = :patient",
@@ -58,13 +58,19 @@ public class DataRightsServiceImpl implements DataRightsService {
                 status = CASE WHEN status IN ('COMPLETED', 'CLOSED', 'CANCELLED') THEN status ELSE 'CLOSED' END WHERE patient_id = :patient""",
             "UPDATE messages SET body = :erased, updated_at = now() WHERE conversation_id IN (SELECT id FROM conversations WHERE patient_id = :patient)",
             "DELETE FROM internal_notes WHERE patient_id = :patient",
+            "DELETE FROM patient_contacts WHERE patient_id = :patient",
             """
             UPDATE follow_ups SET patient_response = NULL, needs_attention = false, updated_at = now(),
                 status = CASE WHEN status IN ('SCHEDULED', 'RESPONDED') THEN 'CANCELLED' ELSE status END WHERE patient_id = :patient""",
             "UPDATE tasks SET status = 'CANCELLED', updated_at = now() WHERE patient_id = :patient AND status IN ('OPEN', 'IN_PROGRESS')",
+            "UPDATE tasks SET escalation_reason = 'Erased', updated_at = now() WHERE patient_id = :patient AND escalation_reason IS NOT NULL",
             "UPDATE patient_assignments SET ended_at = now(), updated_at = now() WHERE patient_id = :patient AND ended_at IS NULL",
+            "UPDATE journey_history SET update_reason = 'Erased', updated_at = now() WHERE journey_id = (SELECT id FROM patient_journeys WHERE patient_id = :patient)",
+            """
+            UPDATE patient_journeys SET assigned_coordinator_id = NULL, expected_arrival_date = NULL, expected_departure_date = NULL, updated_at = now(),
+                journey_status = CASE WHEN journey_status = 'COMPLETED' THEN journey_status ELSE 'CANCELLED' END WHERE patient_id = :patient""",
             "UPDATE travel_itineraries SET note = NULL, updated_at = now() WHERE patient_id = :patient",
-            "UPDATE travel_bookings SET detail = NULL, confirmation_code = NULL, status = " + ENDED + ", updated_at = now() WHERE patient_id = :patient",
+            "UPDATE travel_bookings SET detail = NULL, confirmation_code = NULL, flight_number = NULL, document_id = NULL, status = " + ENDED + ", updated_at = now() WHERE patient_id = :patient",
             "UPDATE transport_bookings SET flight_number = NULL, status = " + ENDED + ", updated_at = now() WHERE patient_id = :patient",
             "UPDATE accommodation_bookings SET confirmation_code = NULL, status = " + ENDED + ", updated_at = now() WHERE patient_id = :patient",
             "UPDATE invoices SET status = 'VOID', updated_at = now() WHERE patient_id = :patient AND status = 'DRAFT'",
@@ -97,8 +103,10 @@ public class DataRightsServiceImpl implements DataRightsService {
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("exportedAt", Instant.now());
         data.put("profile", patients.profile(id));
+        data.put("journey", rows("SELECT case_id, current_stage, journey_status, expected_arrival_date, expected_departure_date, completion_date FROM patient_journeys WHERE patient_id = :id", id));
+        data.put("journeyHistory", rows("SELECT h.previous_stage, h.new_stage, h.journey_status, h.changed_at FROM journey_history h JOIN patient_journeys j ON j.id = h.journey_id WHERE j.patient_id = :id ORDER BY h.changed_at", id));
         data.put("consents", rows("SELECT consent_type, policy_version, statement, granted_at, revoked_at FROM patient_consents WHERE patient_id = :id ORDER BY granted_at", id));
-        data.put("documents", rows("SELECT original_filename, category, document_type, size_bytes, created_at, retention_until, deleted_at FROM medical_documents WHERE patient_id = :id ORDER BY created_at", id));
+        data.put("documents", rows("SELECT original_filename, category, document_type, review_status, review_reason, size_bytes, created_at, retention_until, deleted_at FROM medical_documents WHERE patient_id = :id ORDER BY created_at", id));
         List<Map<String, Object>> inquiries = rows("SELECT ti.reference, t.name AS treatment, ti.status, ti.medical_history, ti.created_at FROM treatment_inquiries ti JOIN treatments t ON t.id = ti.treatment_id WHERE ti.patient_id = :id ORDER BY ti.created_at", id);
         inquiries.forEach(row -> row.computeIfPresent("medical_history", (k, v) -> crypto.decryptText(v.toString())));
         data.put("inquiries", inquiries);

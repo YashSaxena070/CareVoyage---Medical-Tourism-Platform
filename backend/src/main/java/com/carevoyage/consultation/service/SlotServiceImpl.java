@@ -37,7 +37,8 @@ public class SlotServiceImpl implements SlotService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<SlotView> list(UUID doctorId, Instant from, Instant to) {
+    public List<SlotView> list(AuthUser me, UUID doctorId, Instant from, Instant to) {
+        requireDoctor(me, doctorId);
         Instant start = from == null ? clock.instant() : from;
         return slots.findInRange(doctorId, start, to == null ? start.plus(Duration.ofDays(60)) : to).stream().map(SlotView::of).toList();
     }

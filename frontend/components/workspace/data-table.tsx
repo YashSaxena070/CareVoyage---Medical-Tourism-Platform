@@ -45,10 +45,10 @@ export const Stacked = ({ main, sub }: { main: ReactNode; sub?: ReactNode }) => 
 export function DataTable<T>({ label, rows, columns, rowKey = (row) => (row as { id: string }).id, href, empty }: TableProps<T>) {
   if (rows.length === 0) return typeof empty === "string" || empty === undefined ? <Empty title={empty} /> : empty;
   return (
-    <div className="relative overflow-x-auto rounded-xl border border-line bg-white">
+    <div className="sheet relative overflow-x-auto rounded-3xl">
       <table role="table" aria-label={label} className="w-full text-sm max-md:block">
         <thead className="max-md:sr-only">
-          <tr role="row" className="border-b border-line bg-mist">
+          <tr role="row" className="border-b border-line bg-brand-50/70">
             {columns.map((c) => (
               <th key={c.head} role="columnheader" scope="col" className={cn("px-4 py-3 text-start font-medium whitespace-nowrap text-slate first:ps-6 last:pe-6", c.end && "text-end")}>
                 {c.head}
@@ -73,7 +73,7 @@ export function DataTable<T>({ label, rows, columns, rowKey = (row) => (row as {
                   )}
                 >
                   {i === 0 && href ? (
-                    <Link href={href(row)} className="font-semibold text-navy-950 outline-none group-hover:text-teal-700 after:absolute after:inset-0 focus-visible:after:rounded-md focus-visible:after:ring-3 focus-visible:after:ring-ring/50">
+                    <Link href={href(row)} className="font-semibold text-ink-950 outline-none group-hover:text-brand-700 after:absolute after:inset-0 focus-visible:after:rounded-2xl focus-visible:after:ring-3 focus-visible:after:ring-ring/50">
                       {c.cell(row)}
                     </Link>
                   ) : (
@@ -179,11 +179,11 @@ export function Filters({ search, filters = [] }: { search?: string; filters?: F
           <label htmlFor={`${id}q`} className="mb-1.5 block text-sm font-medium">
             {common.search}
           </label>
-          <SearchIcon className="pointer-events-none absolute start-3 bottom-3 size-4 text-slate" aria-hidden="true" />
+          <SearchIcon className="pointer-events-none absolute start-4 bottom-3.5 size-4 text-slate" aria-hidden="true" />
           <Input
             id={`${id}q`}
             type="search"
-            className="ps-9"
+            className="ps-11"
             placeholder={search}
             maxLength={80}
             value={text}

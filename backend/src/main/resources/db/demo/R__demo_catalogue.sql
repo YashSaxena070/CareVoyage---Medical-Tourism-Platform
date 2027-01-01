@@ -208,6 +208,15 @@ FROM (VALUES
 JOIN hospitals h ON h.slug = v.hospital
 ON CONFLICT (name, city) DO NOTHING;
 
+-- The places are invented, so the map shows a public spot in the same city. A stay lies as far away as its description says
+UPDATE hospitals h SET latitude = v.latitude, longitude = v.longitude FROM (VALUES
+    ('samavani-institute-bengaluru', 12.97630, 77.59290), ('northlight-hospital-gurugram', 28.45950, 77.02660), ('harbourline-heart-chennai', 13.05000, 80.23000),
+    ('palmgrove-orthopaedic-kochi', 9.98160, 76.29990), ('tidewater-cancer-mumbai', 19.01760, 72.85610), ('rosestone-eye-dental-jaipur', 26.89000, 75.79000),
+    ('banyan-court-pune', 18.52040, 73.85670), ('deccan-arc-hyderabad', 17.44740, 78.37620)
+) AS v(slug, latitude, longitude) WHERE h.slug = v.slug AND h.is_demo AND h.latitude IS NULL;
+UPDATE accommodations a SET latitude = h.latitude + a.distance_km * 0.8 / 111.2, longitude = h.longitude + a.distance_km * 0.6 / (111.2 * cos(radians(h.latitude)))
+FROM hospitals h WHERE h.id = a.near_hospital_id AND a.is_demo AND a.latitude IS NULL;
+
 -- ---------------------------------------------------------------- fictional patient stories
 INSERT INTO reviews (id, hospital_id, treatment_id, country_id, display_name, rating, title, body, publish_consent, status, is_demo, created_at)
 SELECT gen_random_uuid(), h.id, t.id, c.id, v.name, v.rating, v.title, v.body, true, 'PUBLISHED', true, now() - (v.age || ' days')::interval

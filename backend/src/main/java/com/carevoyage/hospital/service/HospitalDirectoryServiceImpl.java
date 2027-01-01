@@ -12,6 +12,7 @@ import com.carevoyage.hospital.dto.HospitalDtos.HospitalCard;
 import com.carevoyage.hospital.dto.HospitalDtos.HospitalDetail;
 import com.carevoyage.hospital.dto.HospitalDtos.ImageView;
 import com.carevoyage.hospital.entity.AccreditationStatus;
+import com.carevoyage.travel.service.MapService;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -42,6 +43,7 @@ public class HospitalDirectoryServiceImpl implements HospitalDirectoryService {
     private final HospitalPackageService packages;
     private final DoctorDirectoryService doctors;
     private final ObjectStorage storage;
+    private final MapService map;
 
     @Override
     @Transactional(readOnly = true)
@@ -64,7 +66,7 @@ public class HospitalDirectoryServiceImpl implements HospitalDirectoryService {
                     HospitalCard card = card(rs, n);
                     return new HospitalDetail(card, rs.getString("description"), rs.getString("address"), rs.getString("contact_email"),
                             rs.getString("contact_phone"), rs.getString("website"), Rows.strings(rs, "facilities"), accreditations(card),
-                            packages.publishedByHospital(card.id()), doctors.search(null, null, card.slug(), null, null, null, 0, 50).items(), images(card.id()));
+                            packages.publishedByHospital(card.id()), doctors.search(null, null, card.slug(), null, null, null, 0, 50).items(), images(card.id()), map.aroundHospital(card.id()));
                 }).optional().orElseThrow(() -> ApiException.notFound("The hospital"));
     }
 

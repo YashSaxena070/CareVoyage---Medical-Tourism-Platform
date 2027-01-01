@@ -78,7 +78,7 @@ export function DataRequests() {
                 cell: (r) => (
                   <Stacked
                     main={
-                      <Link href={`/coordinator/patients/${r.patientId}`} className="font-semibold text-navy-950 hover:text-teal-700 hover:underline">
+                      <Link href={`/coordinator/patients/${r.patientId}`} className="font-semibold text-ink-950 hover:text-brand-700 hover:underline">
                         {r.patientName}
                       </Link>
                     }

@@ -94,7 +94,7 @@ function Photos({ images }: { images: ImageView[] }) {
       ) : (
         <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {images.map((image) => (
-            <li key={image.id} className="overflow-hidden rounded-lg border border-line">
+            <li key={image.id} className="overflow-hidden rounded-2xl border border-line">
               <div className="aspect-3/2 bg-mist">
                 <PrivatePhoto path={`/hospital/images/${image.id}`} alt={image.caption ?? ""} />
               </div>
@@ -161,7 +161,7 @@ function Certificates() {
             rows={rows}
             empty="No certificates yet"
             columns={[
-              { head: "Issuer", cell: (a) => <span className="font-semibold text-navy-950">{a.body}</span> },
+              { head: "Issuer", cell: (a) => <span className="font-semibold text-ink-950">{a.body}</span> },
               { head: "Number", cell: (a) => a.certificateNumber },
               { head: "Valid", cell: (a) => `${when.date(a.validFrom)} – ${when.date(a.validUntil)}` },
               { head: "Status", cell: (a) => <Status value={a.status} label={a.status === "SUBMITTED" ? "Waiting for review" : undefined} /> },

@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ConfirmButton, ReasonDialog } from "@/components/form/action-form";
+import { ConfirmButton, FormDialog, ReasonDialog } from "@/components/form/action-form";
+import { TextField } from "@/components/form/fields";
 import { Button } from "@/components/ui/button";
 import { ApiTable, Stacked } from "@/components/workspace/data-table";
 import { Notice, PageHead, Panel } from "@/components/workspace/page";
@@ -11,10 +12,13 @@ import { Loaded, PageSkeleton } from "@/components/workspace/state";
 import { Status } from "@/components/workspace/status";
 import { useApi } from "@/hooks/use-api";
 import { useWhen } from "@/hooks/use-when";
+import { useMessages } from "@/i18n/client";
 import { api } from "@/lib/api";
 import { inr } from "@/lib/format";
 import { staffOptions } from "@/lib/labels";
+import { dayIn, INDIA } from "@/lib/time";
 import type { QuotationView } from "@/types/api";
+import { validitySchema } from "@/validations/staff";
 import type { CareArea } from "./shared";
 
 /** The state of a quotation. While the patient decides, it also matters who has not confirmed it yet. */
@@ -49,6 +53,24 @@ export function QuotationList({ area }: { area: CareArea }) {
         ]}
       />
     </>
+  );
+}
+
+function ValidityDialog({ q }: { q: QuotationView }) {
+  const { errors } = useMessages("common");
+  return (
+    <FormDialog
+      trigger={<Button variant="outline">Change the validity</Button>}
+      title={`Validity of ${q.reference}`}
+      text="The amounts stay as they are. The patient is informed of the new date."
+      schema={validitySchema(errors)}
+      values={{ validUntil: q.validUntil }}
+      onSubmit={(v) => api.put<QuotationView>(`/hospital/quotations/${q.id}/validity`, v)}
+      submit="Save"
+      done="The patient was informed"
+    >
+      {({ control }) => <TextField control={control} name="validUntil" type="date" min={dayIn(INDIA, 1)} max={dayIn(INDIA, 180)} label="Valid until" />}
+    </FormDialog>
   );
 }
 
@@ -96,6 +118,7 @@ function HospitalActions({ q }: { q: QuotationView }) {
           done="The quotation was confirmed"
         />
       )}
+      <ValidityDialog q={q} />
       <ReasonDialog
         trigger={<Button variant="ghost">Withdraw</Button>}
         title="Withdraw this quotation?"
@@ -120,7 +143,7 @@ export function QuotationDetail({ area, id }: { area: CareArea; id: string }) {
           <PageHead back={{ href: `/${area}/quotations`, label: "All quotations" }} title={q.reference} text={`${q.patientName} · ${q.treatmentName} · ${q.inquiryReference}`}>
             {q.status !== "DRAFT" && <PdfButton path={`/quotations/${id}/pdf`} />}
           </PageHead>
-          <section className="mb-6 flex flex-wrap items-center justify-between gap-5 rounded-xl border border-line bg-white p-5 sm:px-6">
+          <section className="mb-6 flex flex-wrap items-center justify-between gap-5 sheet rounded-3xl p-5 sm:px-6">
             <QuotationState q={q} />
             <div className="flex flex-wrap gap-2 empty:hidden">
               <Button asChild variant="outline">

@@ -1,6 +1,6 @@
 import type { Dictionary } from "../en";
 
-export const site: Omit<Dictionary, "common" | "auth" | "workspace" | "patient"> = {
+export const site: Omit<Dictionary, "common" | "auth" | "workspace" | "patient" | "organs" | "stage"> = {
   catalogue: {
     treatments: {
       "coronary-artery-bypass-surgery": "Pontage coronarien",
@@ -55,6 +55,10 @@ export const site: Omit<Dictionary, "common" | "auth" | "workspace" | "patient">
       { title: "Des prix avec leur source", text: "Chaque montant indique son origine et la date de sa dernière vérification." },
       { title: "Vos dossiers restent à vous", text: "Un hôpital ne voit vos comptes rendus qu’avec votre accord, que vous pouvez retirer à tout moment." },
     ],
+    plannerTitle: "Combien coûterait votre voyage ?",
+    plannerText: "Choisissez un traitement et le pays où vous vivez. La carte détaille chaque partie du prix.",
+    mission: "Se faire soigner à l’étranger soulève beaucoup de questions. Nous y répondons une par une : combien cela coûte, qui vous soigne, combien de temps vous restez et ce qui se passe une fois que vous êtes rentré chez vous.",
+    numbersTitle: "Ce que vous trouvez ici",
     popularTitle: "Les comparaisons les plus demandées",
     popularText: "Le prix {place} à côté du coût complet en Inde, avec vols, visa, séjour et nos honoraires pour deux personnes.",
     popularTreatment: "Traitement",

@@ -75,7 +75,7 @@ class S3ObjectStorageTest {
         String endpoint = "http://127.0.0.1:" + server.getAddress().getPort();
         CareVoyageProperties.Storage storage = new CareVoyageProperties.Storage("s3", null, "private-bucket", "ap-south-1", endpoint, "https://files.example.org", "access", "secret", true, encrypt,
                 kmsKey, Duration.ofMinutes(2));
-        return new S3ObjectStorage(new CareVoyageProperties(p.publicUrl(), p.bootstrapAdminEmail(), p.security(), storage, p.geo(), p.exchangeRates(), p.payments(), p.video(), p.mail(), p.whatsapp(),
+        return new S3ObjectStorage(new CareVoyageProperties(p.publicUrl(), p.bootstrapAdminEmail(), p.security(), storage, p.geo(), p.exchangeRates(), p.payments(), p.video(), p.mail(), p.maps(), p.whatsapp(),
                 p.malware(), p.ai(), p.redis(), p.demo()));
     }
 

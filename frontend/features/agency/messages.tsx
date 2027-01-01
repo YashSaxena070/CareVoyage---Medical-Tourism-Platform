@@ -92,7 +92,7 @@ export function MessageCentre() {
           const current = conversations.find((c) => c.patientId === chosen);
           return (
             <div className="grid items-start gap-6 lg:grid-cols-[20rem_minmax(0,1fr)]">
-              <nav aria-label="Conversations" className={cn("overflow-hidden rounded-xl border border-line", chosen && "max-lg:hidden")}>
+              <nav aria-label="Conversations" className={cn("overflow-hidden sheet rounded-3xl", chosen && "max-lg:hidden")}>
                 <ul className="max-h-[75dvh] divide-y divide-line overflow-y-auto">
                   {conversations.map((c) => (
                     <li key={c.patientId}>
@@ -100,10 +100,10 @@ export function MessageCentre() {
                         href={`?patient=${c.patientId}`}
                         scroll={false}
                         aria-current={c.patientId === chosen ? "true" : undefined}
-                        className={cn("block px-5 py-4 outline-none hover:bg-mist focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset", c.patientId === chosen && "bg-teal-50")}
+                        className={cn("block px-5 py-4 outline-none hover:bg-mist focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset", c.patientId === chosen && "bg-brand-50")}
                       >
                         <span className="flex items-baseline justify-between gap-3">
-                          <span className="truncate font-medium text-navy-950">{c.patientName}</span>
+                          <span className="truncate font-medium text-ink-950">{c.patientName}</span>
                           {c.lastMessageAt && <span className="shrink-0 text-xs text-slate">{when.relative(c.lastMessageAt)}</span>}
                         </span>
                         <span className="mt-1 flex items-center justify-between gap-3 text-sm text-slate">
@@ -111,7 +111,7 @@ export function MessageCentre() {
                             {c.lastMessage ?? "No messages yet"}
                           </span>
                           {c.unread > 0 && (
-                            <span className="shrink-0 rounded-full bg-teal-700 px-1.5 text-xs leading-5 text-white tabular-nums">
+                            <span className="shrink-0 rounded-full bg-brand-700 px-1.5 text-xs leading-5 text-white tabular-nums">
                               {c.unread}
                               <span className="sr-only"> unread</span>
                             </span>

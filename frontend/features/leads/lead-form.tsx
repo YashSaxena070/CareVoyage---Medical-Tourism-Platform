@@ -68,7 +68,7 @@ export function LeadForm({ type, treatments, countries, country, treatment, abou
 
   if (sentTo) {
     return (
-      <div role="status" className="rounded-xl border border-line bg-green-50 p-8">
+      <div role="status" className="enter-sharp rounded-3xl bg-green-50 p-8">
         <CircleCheckIcon className="size-7 text-green-700" aria-hidden="true" />
         <h2 className="display mt-4 text-2xl">{t.sentTitle}</h2>
         <p className="mt-2 leading-7">{fill(t.sentText, { email: sentTo })}</p>
@@ -82,7 +82,7 @@ export function LeadForm({ type, treatments, countries, country, treatment, abou
   const [before, after] = t.accept.split("{policy}");
   return (
     <form method="post" onSubmit={submit} noValidate className="space-y-6">
-      {about && <p className="rounded-md bg-teal-50 px-4 py-3 text-sm text-teal-800">{fill(t.about, { name: about })}</p>}
+      {about && <p className="rounded-xl bg-brand-50 px-4 py-3 text-sm text-brand-800">{fill(t.about, { name: about })}</p>}
       <div className="grid gap-6 sm:grid-cols-2">
         <TextField control={form.control} name="fullName" label={t.name} autoComplete="name" />
         <TextField control={form.control} name="email" label={t.email} type="email" autoComplete="email" dir="ltr" />
@@ -115,7 +115,7 @@ export function LeadForm({ type, treatments, countries, country, treatment, abou
         label={
           <>
             {before}
-            <SiteLink href="/privacy" target="_blank" className="font-medium text-teal-700 underline underline-offset-4">
+            <SiteLink href="/privacy" target="_blank" className="font-medium text-brand-700 underline underline-offset-4">
               {common.footer.privacy}
             </SiteLink>
             {after}

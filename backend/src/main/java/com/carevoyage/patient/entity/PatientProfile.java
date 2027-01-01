@@ -5,9 +5,6 @@ import com.carevoyage.pricing.entity.Country;
 import com.carevoyage.user.entity.User;
 import com.carevoyage.verification.entity.VerificationStatus;
 
-import lombok.Getter;
-import lombok.Setter;
-
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -16,6 +13,9 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
+import lombok.Getter;
+import lombok.Setter;
+
 import java.time.LocalDate;
 
 @Getter
@@ -40,7 +40,4 @@ public class PatientProfile extends BaseEntity {
 
     @Enumerated(EnumType.STRING)
     private VerificationStatus verificationStatus = VerificationStatus.NOT_SUBMITTED;
-
-    @Enumerated(EnumType.STRING)
-    private JourneyStage journeyStage = JourneyStage.REGISTRATION;
 }

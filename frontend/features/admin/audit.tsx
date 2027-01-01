@@ -69,7 +69,7 @@ export function AuditTrail() {
         empty="No entry matches"
         columns={[
           { head: "Time", cell: (e) => when.dateTime(e.createdAt), className: "whitespace-nowrap" },
-          { head: "Person", cell: (e) => <Stacked main={<span className="font-medium text-navy-950">{e.actorName ?? "System"}</span>} sub={isRole(e.actorRole) ? ROLE_NAMES[e.actorRole] : "Automatic"} /> },
+          { head: "Person", cell: (e) => <Stacked main={<span className="font-medium text-ink-950">{e.actorName ?? "System"}</span>} sub={isRole(e.actorRole) ? ROLE_NAMES[e.actorRole] : "Automatic"} /> },
           { head: "Action", cell: (e) => <Stacked main={words(e.action)} sub={e.summary} />, className: "md:min-w-72" },
           {
             head: "Record",
@@ -78,7 +78,7 @@ export function AuditTrail() {
                 main={AREAS[e.entityType] ?? words(e.entityType)}
                 sub={
                   e.patientId && (
-                    <Link href={`/coordinator/patients/${e.patientId}`} className="font-medium text-teal-700 hover:underline">
+                    <Link href={`/coordinator/patients/${e.patientId}`} className="font-medium text-brand-700 hover:underline">
                       Open the patient
                     </Link>
                   )

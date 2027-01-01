@@ -7,9 +7,11 @@ import com.carevoyage.inquiry.dto.InquiryDtos.ReasonRequest;
 import com.carevoyage.quotation.dto.QuotationDtos.QuotationComparison;
 import com.carevoyage.quotation.dto.QuotationDtos.QuotationRequest;
 import com.carevoyage.quotation.dto.QuotationDtos.QuotationView;
+import com.carevoyage.quotation.dto.QuotationDtos.ValidityRequest;
 import com.carevoyage.quotation.entity.QuotationStatus;
 import com.carevoyage.quotation.service.QuotationService;
 
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -26,7 +28,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-import jakarta.validation.Valid;
 import java.util.UUID;
 
 @RestController
@@ -109,6 +110,12 @@ public class QuotationController {
     @PreAuthorize("hasAuthority('quotation.write')")
     QuotationView confirmPrices(@PathVariable UUID id, @Me AuthUser me) {
         return service.confirm(me, id);
+    }
+
+    @PutMapping({"/hospital/quotations/{id}/validity", "/admin/quotations/{id}/validity"})
+    @PreAuthorize("hasAuthority('quotation.write')")
+    QuotationView changeValidity(@PathVariable UUID id, @Valid @RequestBody ValidityRequest request, @Me AuthUser me) {
+        return service.changeValidity(me, id, request.validUntil());
     }
 
     @PostMapping({"/hospital/quotations/{id}/withdraw", "/admin/quotations/{id}/withdraw"})

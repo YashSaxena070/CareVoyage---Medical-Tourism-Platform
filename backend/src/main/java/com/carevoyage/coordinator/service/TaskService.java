@@ -23,10 +23,12 @@ public interface TaskService {
 
     TaskView changeStatus(AuthUser me, UUID id, TaskStatus status);
 
+    /** Tells the administrators about an urgent operational problem. */
+    TaskView escalate(AuthUser me, UUID id, String reason);
+
     List<TeamMember> team();
 
-    /** Work the platform creates itself. It goes to the patient's coordinator. */
-    /** Work that follows from an event. The key lets {@link #completeForCareTeam} close it later. */
+    /** Work that follows from an event. It goes to the patient's coordinator. The key lets {@link #completeForCareTeam} close it later. */
     void createForCareTeam(UUID patientId, String key, TaskType type, TaskPriority priority, String title, String detail, Duration dueIn);
 
     void completeForCareTeam(UUID patientId, String key);

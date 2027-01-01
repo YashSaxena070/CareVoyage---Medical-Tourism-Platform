@@ -14,11 +14,9 @@ import java.time.temporal.ChronoUnit;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class JitsiVideoProviderTest {
-    private static final CareVoyageProperties.Mail MAIL = new CareVoyageProperties.Mail(false, "x@example.org");
-
     @Test
     void roomNamesCannotBeGuessed() {
-        JitsiVideoProvider video = new JitsiVideoProvider(TestSettings.create());
+        JitsiVideoProvider video = new JitsiVideoProvider(TestSettings.create(new CareVoyageProperties.Video("jitsi", "https://meet.example.org/", "", ""), TestSettings.mail("", "")));
         assertThat(video.createRoom()).matches("https://meet\\.example\\.org/carevoyage-[0-9a-f]{40}").isNotEqualTo(video.createRoom());
         assertThat(video.joinUrl("https://meet.example.org/carevoyage-1", "Dr Test", true, Instant.now())).as("no token without a private server").isEqualTo("https://meet.example.org/carevoyage-1");
     }
@@ -26,7 +24,7 @@ class JitsiVideoProviderTest {
     @Test
     void aPrivateServerReceivesASignedTokenForOneRoom() throws Exception {
         String secret = "video-secret-that-is-long-enough-0123456789";
-        JitsiVideoProvider video = new JitsiVideoProvider(TestSettings.create(new CareVoyageProperties.Video("jitsi", "https://meet.example.org", "carevoyage", secret), MAIL));
+        JitsiVideoProvider video = new JitsiVideoProvider(TestSettings.create(new CareVoyageProperties.Video("jitsi", "https://meet.example.org", "carevoyage", secret), TestSettings.mail("", "")));
         Instant until = Instant.now().plusSeconds(3600).truncatedTo(ChronoUnit.SECONDS);
         SignedJWT token = SignedJWT.parse(video.joinUrl("https://meet.example.org/carevoyage-1", "Patient", false, until).split("jwt=")[1]);
         assertThat(token.verify(new MACVerifier(secret))).isTrue();

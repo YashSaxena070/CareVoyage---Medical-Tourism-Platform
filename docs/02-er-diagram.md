@@ -33,6 +33,7 @@ erDiagram
         timestamptz email_verified_at
         boolean mfa_enabled
         text mfa_secret "encrypted"
+        text_array email_off "topics without email"
         int failed_login_attempts
         timestamptz locked_until
     }
@@ -117,6 +118,8 @@ erDiagram
         varchar slug UK
         varchar status
         timestamptz verified_at
+        numeric latitude "entered by hand"
+        numeric longitude
         boolean is_demo
     }
     doctors {
@@ -142,12 +145,15 @@ erDiagram
 erDiagram
     users ||--o| patient_profiles : ""
     countries ||--o{ patient_profiles : ""
-    patient_profiles ||--o{ journey_events : "timeline"
+    patient_profiles ||--|| patient_journeys : "one case"
+    patient_journeys ||--o{ journey_history : "every change"
+    coordinators |o--o{ patient_journeys : ""
     patient_profiles ||--o{ patient_consents : ""
     patient_profiles ||--o| identity_verifications : ""
     identity_verifications ||--o{ identity_verification_events : ""
     patient_profiles ||--o{ medical_documents : ""
     medical_documents ||--o{ document_extractions : "AI, administrative"
+    medical_documents |o--o| medical_documents : "replaces"
     specialties |o--o{ document_requirements : "papers a treatment needs"
     patient_profiles ||--o{ data_requests : ""
     hospitals |o--o{ patient_consents : "scope"
@@ -158,7 +164,25 @@ erDiagram
         varchar patient_number UK
         date date_of_birth
         varchar verification_status
-        varchar journey_stage
+    }
+    patient_journeys {
+        uuid id PK
+        varchar case_id UK "MED-2026-00001"
+        varchar current_stage "16 steps"
+        varchar journey_status "PENDING, IN_PROGRESS, ON_HOLD, COMPLETED, CANCELLED"
+        timestamptz stage_since
+        date expected_arrival_date
+        date expected_departure_date
+        date completion_date
+    }
+    journey_history {
+        uuid id PK
+        varchar previous_stage
+        varchar new_stage
+        varchar journey_status
+        varchar update_reason
+        uuid updated_by "empty: the platform"
+        timestamptz changed_at
     }
     patient_consents {
         uuid id PK
@@ -178,8 +202,11 @@ erDiagram
     }
     medical_documents {
         uuid id PK
-        varchar category "IDENTITY or MEDICAL or DISCHARGE or TRAVEL"
+        varchar category "IDENTITY, MEDICAL, DISCHARGE, TRAVEL, FINANCIAL"
         varchar document_type
+        varchar review_status "PENDING, APPROVED, REJECTED"
+        varchar review_reason
+        int page_count
         varchar storage_key UK
         char sha256
         varchar scan_status
@@ -219,6 +246,7 @@ erDiagram
         uuid id PK
         varchar status
         timestamptz forwarded_at
+        timestamptz treatment_started_at
         text decline_reason
     }
     consultation_slots {
@@ -263,6 +291,7 @@ erDiagram
     patient_profiles ||--o{ patient_assignments : "one active"
     patient_profiles |o--o{ tasks : ""
     patient_profiles ||--o{ internal_notes : "never shown to patient"
+    patient_profiles ||--o{ patient_contacts : "calls, visits"
     patient_profiles ||--o| conversations : ""
     conversations ||--o{ messages : ""
     users ||--o| travel_partners : ""
@@ -271,6 +300,7 @@ erDiagram
     travel_itineraries ||--o{ transport_bookings : "pickup, transfers, driver"
     travel_itineraries ||--o{ accommodation_bookings : ""
     accommodations ||--o{ accommodation_bookings : ""
+    medical_documents |o--o{ travel_bookings : "ticket"
     travel_partners |o--o{ travel_bookings : ""
     travel_partners |o--o{ transport_bookings : ""
     travel_partners |o--o{ accommodation_bookings : ""
@@ -291,20 +321,47 @@ erDiagram
         date departure_date
         varchar status
     }
+    tasks {
+        uuid id PK
+        varchar priority "LOW to URGENT"
+        varchar status
+        timestamptz due_at
+        timestamptz escalated_at
+        varchar escalation_reason
+    }
+    patient_contacts {
+        uuid id PK
+        varchar channel
+        boolean from_patient
+        text summary "encrypted"
+        timestamptz contacted_at
+    }
+    travel_bookings {
+        uuid id PK
+        varchar booking_type
+        varchar provider_name "airline"
+        varchar flight_number
+        varchar from_place
+        varchar to_place
+        varchar status
+    }
     transport_bookings {
         uuid id PK
         varchar transport_type
         timestamptz pickup_at
         varchar driver_name
         varchar vehicle
+        numeric latitude "meeting point"
+        numeric longitude
     }
 ```
 
 Website enquiries (`leads`) belong to nobody yet. They may name a country and a treatment, and are deleted one year after they
 were finished. `tasks.system_key` marks a task that the system created, so that it is not created twice.
 
-Two tables stand alone: `faqs` (questions and answers of the website and the assistant) and `system_settings` (agency
-address, fees, retention periods; every change is audited).
+Three tables stand alone: `faqs` (questions and answers of the website and the assistant), `airports` (positions for the maps,
+from Wikidata) and `system_settings` (agency address, fees, retention periods, planned days of each step, currencies of the
+gateways; every change is audited).
 
 ```mermaid
 erDiagram
@@ -342,7 +399,7 @@ erDiagram
     invoices {
         uuid id PK
         varchar invoice_number UK
-        varchar invoice_type "AGENCY_SERVICE or HOSPITAL or TRAVEL or CONSULTATION"
+        varchar invoice_type "AGENCY_SERVICE, CONSULTATION, TRAVEL, ACCOMMODATION, HOSPITAL, OTHER"
         varchar status
         numeric total_inr
         numeric paid_inr
@@ -355,9 +412,10 @@ erDiagram
         char charge_currency
         numeric charge_amount
         numeric exchange_rate
-        varchar provider
+        varchar provider "RAZORPAY, STRIPE, SANDBOX, OFFLINE"
         varchar provider_order_id UK
         varchar provider_payment_id UK
+        varchar idempotency_key "unique for each patient"
     }
     refunds {
         uuid id PK
@@ -375,6 +433,9 @@ erDiagram
 An invoice has exactly one `invoice_type`, so agency fees and hospital charges can never share an invoice.
 Card numbers and CVV are never received, logged or stored: card entry happens on the gateway's own page.
 
+The names of the states follow the gateways. `AUTHORIZED` means pending, `CAPTURED` means successful, and a payment with a refund on
+its way is marked with `refundPending` in the API until the gateway confirms it.
+
 ## 2.7 Constraints that carry business rules
 
 | Rule | Enforced by |
@@ -383,6 +444,10 @@ Card numbers and CVV are never received, logged or stored: card entry happens on
 | A patient has one active coordinator | partial unique index on `patient_assignments` where `ended_at IS NULL` |
 | A webhook event is processed once | unique `(provider, event_id)` |
 | One gateway payment maps to one payment row | unique `provider_order_id`, unique `provider_payment_id` |
+| The same payment request sent twice leads to one payment | unique `(patient_id, idempotency_key)` |
+| A patient has one journey, and a case number is never used twice | unique `patient_id` and `case_id` on `patient_journeys` |
+| A journey is completed only at its last step | two `CHECK`s on `patient_journeys` |
+| A document that was sent back has a reason, and one better version | `CHECK` on `review_reason`, unique `replaces_id` |
 | The audit trail cannot be rewritten | triggers that reject `UPDATE`, `DELETE` and `TRUNCATE` on `audit_logs`; the database user of the application has no right to do it either |
 | A verified benchmark needs a date and a source | `CHECK` on `treatment_benchmarks` |
 | Refunds and payments are positive | `CHECK (amount_inr > 0)` |

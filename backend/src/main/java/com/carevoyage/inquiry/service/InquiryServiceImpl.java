@@ -27,6 +27,7 @@ import com.carevoyage.inquiry.entity.InquiryStatus;
 import com.carevoyage.inquiry.entity.TreatmentInquiry;
 import com.carevoyage.inquiry.repository.InquiryHospitalRepository;
 import com.carevoyage.inquiry.repository.TreatmentInquiryRepository;
+import com.carevoyage.medicaldocument.entity.DocumentReviewStatus;
 import com.carevoyage.medicaldocument.service.DocumentService;
 import com.carevoyage.notification.entity.NotificationType;
 import com.carevoyage.notification.service.NotificationService;
@@ -114,6 +115,7 @@ public class InquiryServiceImpl implements InquiryService {
         attach(i, r.documentIds());
         PatientProfile patient = patient(i);
         audit.record(me, "INQUIRY_CREATED", "treatment_inquiry", i.getId(), i.getPatientId(), i.getReference() + ", " + treatment.getName());
+        journey.inquiryReceived(me, patient, "New inquiry " + i.getReference());
         events.publishEvent(new PatientNeedsCoordinator(patient.getId(), "New inquiry " + i.getReference()));
         notifications.notify(patient.getUser(), NotificationType.INQUIRY_RECEIVED, "/patient/inquiries/" + i.getId(), i.getReference());
         notifyAgency(i, NotificationType.STAFF_INQUIRY_SUBMITTED, i.getReference());
@@ -125,10 +127,10 @@ public class InquiryServiceImpl implements InquiryService {
             return;
         }
         // Identity documents never travel with an inquiry
-        long usable = jdbc.sql("SELECT count(*) FROM medical_documents WHERE id IN (:ids) AND patient_id = :patient AND deleted_at IS NULL AND category = 'MEDICAL'")
+        long usable = jdbc.sql("SELECT count(*) FROM medical_documents WHERE id IN (:ids) AND patient_id = :patient AND deleted_at IS NULL AND category = 'MEDICAL' AND review_status <> 'REJECTED'")
                 .param("ids", documentIds).param("patient", i.getPatientId()).query(Long.class).single();
         if (usable != Set.copyOf(documentIds).size()) {
-            throw ApiException.badRequest("INVALID_DOCUMENT", "Choose medical documents from your own list. Identity documents are not part of an inquiry.");
+            throw ApiException.badRequest("INVALID_DOCUMENT", "Choose medical documents from your own list. Identity documents and documents that were not accepted cannot be part of an inquiry.");
         }
         jdbc.sql("INSERT INTO inquiry_documents (inquiry_id, document_id) SELECT :inquiry, id FROM medical_documents WHERE id IN (:ids) ON CONFLICT DO NOTHING")
                 .param("inquiry", i.getId()).param("ids", documentIds).update();
@@ -156,7 +158,7 @@ public class InquiryServiceImpl implements InquiryService {
                         rs.getString("decline_reason"), rs.getBoolean("consent_active"), Rows.instant(rs, "admitted_at"), Rows.instant(rs, "discharged_at"))).list();
         String preferred = i.getPreferredHospitalId() == null ? null : hospitals.findById(i.getPreferredHospitalId()).map(Hospital::getName).orElse(null);
         return new InquiryDetail(summary, i.getMedicalHistory(), preferred, i.getPreferredCity(), i.getPreferredDate(), i.getPreferredLanguage(),
-                i.getMissingDocuments(), i.getAgencyMessage(), i.getClosedReason(), documents.ofInquiry(inquiryId), caseViews);
+                i.getMissingDocuments(), i.getAgencyMessage(), i.getClosedReason(), documents.ofInquiry(inquiryId, false), caseViews);
     }
 
     private TreatmentInquiry requireReadable(AuthUser user, UUID id) {
@@ -171,7 +173,10 @@ public class InquiryServiceImpl implements InquiryService {
     @Transactional
     public InquiryDetail addDocuments(AuthUser me, UUID inquiryId, List<UUID> documentIds) {
         TreatmentInquiry i = lock(me, inquiryId);
-        requireOpen(i);
+        // After the discharge, new results still reach the hospital for the follow-up
+        if (i.getStatus() != InquiryStatus.COMPLETED) {
+            requireOpen(i);
+        }
         attach(i, documentIds);
         if (i.getStatus() == InquiryStatus.DOCUMENTS_REQUIRED) {
             i.setStatus(cases.findByInquiryIdOrderByCreatedAt(inquiryId).stream().anyMatch(c -> c.getForwardedAt() != null && c.getStatus().isActive())
@@ -321,6 +326,9 @@ public class InquiryServiceImpl implements InquiryService {
         if (ready.isEmpty()) {
             throw ApiException.conflict("CONSENT_MISSING", "The patient has not agreed to share the case with a hospital yet.");
         }
+        if (documents.ofInquiry(inquiryId, false).stream().anyMatch(d -> d.reviewStatus() == DocumentReviewStatus.PENDING)) {
+            throw ApiException.conflict("DOCUMENTS_NOT_REVIEWED", "Check the documents of this inquiry first. A hospital receives approved documents only.");
+        }
         for (InquiryHospital c : ready) {
             Hospital hospital = hospitals.findById(c.getHospitalId()).orElseThrow();
             c.setStatus(CaseStatus.FORWARDED);
@@ -335,7 +343,7 @@ public class InquiryServiceImpl implements InquiryService {
             i.setStatus(InquiryStatus.WITH_HOSPITAL);
         }
         inquiries.saveAndFlush(i);
-        journey.advance(patient, JourneyStage.MEDICAL_REVIEW, "A hospital is reviewing your case");
+        journey.advance(user, patient, JourneyStage.HOSPITAL_REFERRAL, "Case " + i.getReference() + " sent to " + ready.size() + (ready.size() == 1 ? " hospital" : " hospitals"));
         return detail(user, inquiryId);
     }
 

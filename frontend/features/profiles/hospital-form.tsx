@@ -4,10 +4,12 @@ import type { ReactNode } from "react";
 import { ActionForm } from "@/components/form/action-form";
 import { ChecksField } from "@/components/form/choices";
 import { CheckboxField, TextareaField, TextField } from "@/components/form/fields";
+import { PositionField } from "@/components/map/position-field";
 import { FormGroup, Panel } from "@/components/workspace/page";
 import { useMessages } from "@/i18n/client";
 import { languageOptions, SPOKEN_LANGUAGES } from "@/lib/labels";
 import type { HospitalProfileView, HospitalRequest } from "@/types/api";
+import { writePosition } from "@/validations/common";
 import { hospitalSchema } from "@/validations/staff";
 import { useSpecialtyOptions } from "./shared";
 
@@ -46,6 +48,7 @@ export function HospitalForm({ hospital: h, save, onDone, admin, extra }: Props)
           languages: h?.languages ?? ["en"],
           specialtySlugs: h?.specialtySlugs ?? [],
           featured: h?.featured ?? false,
+          position: writePosition(h?.position),
         }}
         onSubmit={({ featured, ...v }) => save({ ...v, website: v.website || null, nearestAirport: v.nearestAirport || null, featured: admin ? featured : null })}
         submit="Save"
@@ -69,6 +72,7 @@ export function HospitalForm({ hospital: h, save, onDone, admin, extra }: Props)
               <TextField control={control} name="state" label="State" maxLength={80} />
               <TextField control={control} name="nearestAirport" label="Nearest airport" optional={optional} maxLength={120} />
               <TextField control={control} name="airportDistanceKm" label="Distance to the airport in km" optional={optional} inputMode="numeric" />
+              <PositionField control={control} name="position" kind="HOSPITAL" className="sm:col-span-2" />
             </FormGroup>
             <FormGroup title="Contact" text="Used by the agency.">
               <TextField control={control} name="contactEmail" type="email" label="Email" />

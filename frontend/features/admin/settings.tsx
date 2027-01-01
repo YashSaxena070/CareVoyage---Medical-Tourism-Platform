@@ -3,7 +3,7 @@
 import { ActionButton, FormDialog } from "@/components/form/action-form";
 import { TextareaField, TextField } from "@/components/form/fields";
 import { Button } from "@/components/ui/button";
-import { ApiTable, DataTable, Stacked } from "@/components/workspace/data-table";
+import { ApiTable, DataTable, RowActions, Stacked } from "@/components/workspace/data-table";
 import { PageHead, Panel, Section } from "@/components/workspace/page";
 import { Loaded } from "@/components/workspace/state";
 import { Status } from "@/components/workspace/status";
@@ -12,7 +12,7 @@ import { useApi } from "@/hooks/use-api";
 import { useWhen } from "@/hooks/use-when";
 import { useMessages } from "@/i18n/client";
 import { api } from "@/lib/api";
-import { currencyName, inr, money, rateText, words } from "@/lib/format";
+import { currencyName, days, inr, money, rateText, words } from "@/lib/format";
 import { staffLabel, staffOptions } from "@/lib/labels";
 import type { DeliveryStatus, DeliveryView, IntegrationState, IntegrationView, RateView, SettingView } from "@/types/api";
 import { settingSchema } from "@/validations/admin";
@@ -27,6 +27,8 @@ const TABS = [
 const GROUPS: { prefix: string; title: string; text: string }[] = [
   { prefix: "agency.", title: "Agency", text: "Printed on invoices and shown on the contact page." },
   { prefix: "pricing.", title: "Fees and tax", text: "New estimates and new invoices use these values. Existing invoices keep theirs." },
+  { prefix: "payments.", title: "Payment gateways", text: "Which gateway takes which currency. The connections themselves are checked under Payments." },
+  { prefix: "journey.", title: "Journey of a patient", text: "How long each step may take. Patients who wait longer are marked for their coordinator. 0 switches the mark off." },
   { prefix: "coordinator.", title: "Coordinators", text: "How new patients find their contact person." },
   { prefix: "consultation.", title: "Consultations", text: "Rules for video calls." },
   { prefix: "retention.", title: "Storage time of documents", text: "After this time the files are deleted for good. Ask your legal adviser before you change it." },
@@ -35,6 +37,7 @@ const GROUPS: { prefix: string; title: string; text: string }[] = [
 
 function shown(s: SettingView) {
   if (s.valueType === "BOOLEAN") return s.value === "true" ? "On" : "Off";
+  if (s.key.startsWith("journey.days.")) return s.value === "0" ? "No limit" : days(Number(s.value));
   if (s.key.endsWith("_inr")) return inr(Number(s.value));
   if (s.key.endsWith("_percent")) return `${s.value}%`;
   if (s.key.endsWith("_months")) return `${s.value} months`;
@@ -95,7 +98,7 @@ function Values() {
                   {own.map((s) => (
                     <li key={s.key} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-5 py-4 sm:px-6">
                       <div className="min-w-0 sm:max-w-[60%]">
-                        <p className="font-semibold break-words text-navy-950">{shown(s)}</p>
+                        <p className="font-semibold break-words text-ink-950">{shown(s)}</p>
                         <p className="mt-0.5 text-sm leading-6 text-slate">{s.description}</p>
                       </div>
                       <div className="flex items-center gap-4">
@@ -127,7 +130,7 @@ function Connections() {
             rows={all}
             rowKey={(i) => i.name}
             columns={[
-              { head: "Service", cell: (i) => <Stacked main={<span className="font-semibold text-navy-950">{i.name}</span>} sub={i.purpose} /> },
+              { head: "Service", cell: (i) => <Stacked main={<span className="font-semibold text-ink-950">{i.name}</span>} sub={i.purpose} /> },
               { head: "Status", cell: (i) => <Status value={i.state} label={CONNECTION[i.state]} />, className: "whitespace-nowrap" },
               { head: "Detail", cell: (i) => i.detail ?? "–" },
             ]}
@@ -158,7 +161,7 @@ function Rates() {
             rows={rates.filter((r) => r.currency !== "INR")}
             rowKey={(r) => r.currency}
             columns={[
-              { head: "Currency", cell: (r) => <Stacked main={<span className="font-semibold text-navy-950">{currencyName(r.currency)}</span>} sub={r.currency} /> },
+              { head: "Currency", cell: (r) => <Stacked main={<span className="font-semibold text-ink-950">{currencyName(r.currency)}</span>} sub={r.currency} /> },
               { head: "Rate", cell: (r) => <Stacked main={rateText(r.currency, r.rate)} sub={`${inr(100_000)} = ${money(Number((100_000 * r.rate).toFixed(2)), r.currency)}`} /> },
               { head: "Provider", cell: (r) => <Stacked main={r.provider} sub={<Status value={r.live ? "LIVE" : "PENDING"} label={r.live ? "Up to date" : "Built-in value"} />} /> },
               { head: "Loaded", cell: (r) => when.dateTime(r.fetchedAt) },
@@ -183,10 +186,24 @@ function Deliveries() {
         size={25}
         empty="No message matches"
         columns={[
-          { head: "Message", cell: (d) => <Stacked main={<span className="font-medium text-navy-950">{d.title}</span>} sub={words(d.type)} />, className: "md:min-w-64" },
+          { head: "Message", cell: (d) => <Stacked main={<span className="font-medium text-ink-950">{d.title}</span>} sub={words(d.type)} />, className: "md:min-w-64" },
           { head: "Way", cell: (d) => <Stacked main={staffLabel(d.channel)} sub={d.recipient} /> },
           { head: "Status", cell: (d) => <Stacked main={<Status value={d.status} />} sub={d.error ?? (d.attempts > 1 && `${d.attempts} attempts`)} /> },
           { head: "Time", cell: (d) => when.dateTime(d.sentAt ?? d.createdAt), className: "whitespace-nowrap" },
+          {
+            head: "Action",
+            end: true,
+            cell: (d) =>
+              d.repeatable ? (
+                <RowActions>
+                  <ActionButton variant="outline" size="sm" aria-label={`Send again: ${d.title}`} run={() => api.post(`/admin/notification-deliveries/${d.id}/send-again`)} done="The message is on its way again">
+                    Send again
+                  </ActionButton>
+                </RowActions>
+              ) : (
+                "–"
+              ),
+          },
         ]}
       />
     </Section>

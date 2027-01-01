@@ -30,7 +30,7 @@ export function MobileMenu({ items, account }: { items: NavItem[]; account: NavI
           <ul>
             {items.map((item) => (
               <li key={item.href}>
-                <SiteLink href={item.href} onClick={close} className="block rounded-md px-3 py-3 text-base font-medium text-navy-900 hover:bg-mist">
+                <SiteLink href={item.href} onClick={close} className="block rounded-md px-3 py-3 text-base font-medium text-ink-900 hover:bg-mist">
                   {item.label}
                 </SiteLink>
               </li>

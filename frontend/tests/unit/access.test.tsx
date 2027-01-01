@@ -57,7 +57,7 @@ describe("an identity check", () => {
     documents: [
       {
         id: "d1", category: "IDENTITY", type: "PASSPORT", filename: "passport.png", contentType: "image/png", sizeBytes: 900, reportDate: null, uploadedAt: "2026-12-01T08:00:00Z",
-        uploadedBy: null, uploadedByPatient: true, retentionUntil: null,
+        uploadedBy: null, uploadedByPatient: true, retentionUntil: null, reviewStatus: "PENDING", reviewReason: null, reviewedAt: null, replaced: false, pageCount: null,
       },
     ],
   });

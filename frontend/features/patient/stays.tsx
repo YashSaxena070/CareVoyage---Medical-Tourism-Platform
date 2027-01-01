@@ -91,7 +91,7 @@ export function Stays() {
           places.length === 0 ? (
             <Empty title={t.none} />
           ) : (
-            <ul className="divide-y divide-line rounded-xl border border-line">
+            <ul className="divide-y divide-line sheet rounded-3xl">
               {places.map((p) => (
                 <li key={p.id} className="grid items-start gap-x-8 gap-y-4 p-5 sm:p-6 md:grid-cols-[1fr_auto]">
                   <div>
@@ -99,7 +99,7 @@ export function Stays() {
                       {joined([types[p.type], p.city], locale)}
                       {p.demo && <DemoTag>{common.demo}</DemoTag>}
                     </p>
-                    <h2 className="mt-1 font-heading text-xl font-medium text-navy-950">{p.name}</h2>
+                    <h2 className="mt-1 font-heading text-xl font-medium text-ink-950">{p.name}</h2>
                     <p className="mt-1.5 text-sm leading-6 text-slate">
                       {[
                         p.nearHospitalName && p.distanceKm !== null && fill(t.near, { distance: kilometres(p.distanceKm, locale), hospital: p.nearHospitalName }),
@@ -115,7 +115,7 @@ export function Stays() {
                   </div>
                   <div className="flex items-center justify-between gap-6 md:flex-col md:items-end md:gap-4">
                     <p className="md:text-end">
-                      <span className="text-lg font-semibold text-navy-950 tabular-nums">{money(p.nightlyRateInr, "INR", locale)}</span>
+                      <span className="text-lg font-semibold text-ink-950 tabular-nums">{money(p.nightlyRateInr, "INR", locale)}</span>
                       <span className="block text-sm text-slate">{t.night}</span>
                     </p>
                     <RequestStay place={p} plan={plan.data} key={plan.data ? "plan" : "empty"} />

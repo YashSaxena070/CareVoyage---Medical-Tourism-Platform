@@ -19,7 +19,7 @@ export function LoadError({ error, retry }: { error: unknown; retry?: () => void
   const errorText = useErrorText();
   const missing = isMissing(error);
   return (
-    <div role="alert" className="rounded-xl border border-line px-6 py-10 text-center">
+    <div role="alert" className="sheet rounded-3xl px-6 py-12 text-center">
       <p className="font-semibold">{t.state.failed}</p>
       <p className="mx-auto mt-2 max-w-md leading-6 text-slate">{missing ? t.state.missing : errorText(error)}</p>
       {retry && !missing && (
@@ -45,7 +45,7 @@ export function Loaded<T>({ query, children, skeleton }: { query: UseQueryResult
 export function Empty({ title, text, children, className }: { title?: ReactNode; text?: ReactNode; children?: ReactNode; className?: string }) {
   const t = useMessages("workspace");
   return (
-    <div className={cn("rounded-xl border border-dashed border-input px-6 py-10 text-center", className)}>
+    <div className={cn("rounded-3xl border border-dashed border-brand-300 bg-white/50 px-6 py-12 text-center", className)}>
       <p className="font-semibold">{title ?? t.state.empty}</p>
       {text && <p className="mx-auto mt-2 max-w-md leading-6 text-slate">{text}</p>}
       {children && <div className="mt-5 flex flex-wrap justify-center gap-2">{children}</div>}
@@ -58,7 +58,7 @@ export function BlockSkeleton({ rows = 4 }: { rows?: number }) {
   return (
     <div role="status" aria-label={common.loading} className="space-y-3">
       {Array.from({ length: rows }, (_, i) => (
-        <Skeleton key={i} className="h-14 w-full" />
+        <Skeleton key={i} className="h-16 w-full rounded-3xl" />
       ))}
     </div>
   );

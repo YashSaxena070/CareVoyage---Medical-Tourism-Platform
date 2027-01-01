@@ -41,7 +41,7 @@ function Months({ data }: { data: AnalyticsView }) {
         {COUNTS.map((c) => (
           <div key={c.key} className="min-w-0">
             <p className="text-sm text-slate">{c.label}</p>
-            <p className="mt-1 mb-3 font-heading text-4xl font-medium text-navy-950">{number(totals[c.key])}</p>
+            <p className="mt-1 mb-3 font-heading text-4xl font-medium text-ink-950">{number(totals[c.key])}</p>
             <ColumnChart label={`${c.label} per month`} rows={data.months} value={(m) => m[c.key]} tick={shortMonth} title={fullMonth} format={(v) => number(v)} max={max} height={170} axisWidth={24} />
           </div>
         ))}
@@ -112,7 +112,7 @@ function Hospitals({ data }: { data: AnalyticsView }) {
         rowKey={(h) => h.slug}
         empty="No case was sent to a hospital in this period"
         columns={[
-          { head: "Hospital", cell: (h) => <span className="font-semibold text-navy-950">{h.name}</span> },
+          { head: "Hospital", cell: (h) => <span className="font-semibold text-ink-950">{h.name}</span> },
           { head: "Cases", end: true, cell: (h) => number(h.inquiries) },
           { head: "Accepted", end: true, cell: (h) => number(h.accepted) },
           { head: "Quoted", end: true, cell: (h) => number(h.quoted) },
@@ -132,9 +132,9 @@ function Travel({ data }: { data: AnalyticsView }) {
         rows={Object.keys(KINDS) as BookingKind[]}
         rowKey={(kind) => kind}
         columns={[
-          { head: "Kind", cell: (kind) => <span className="font-semibold text-navy-950">{KINDS[kind]}</span> },
+          { head: "Kind", cell: (kind) => <span className="font-semibold text-ink-950">{KINDS[kind]}</span> },
           ...BOOKING_STATUSES.map((status) => ({ head: staffLabel(status), end: true, cell: (kind: BookingKind) => number(count(kind, status)) })),
-          { head: "Total", end: true, cell: (kind) => <span className="font-semibold text-navy-950">{number(count(kind))}</span> },
+          { head: "Total", end: true, cell: (kind) => <span className="font-semibold text-ink-950">{number(count(kind))}</span> },
         ]}
       />
     </Section>
@@ -149,7 +149,7 @@ function Workload({ data }: { data: AnalyticsView }) {
         rows={data.coordinators}
         empty="No coordinators yet"
         columns={[
-          { head: "Coordinator", cell: (c) => <span className="font-semibold text-navy-950">{c.name}</span> },
+          { head: "Coordinator", cell: (c) => <span className="font-semibold text-ink-950">{c.name}</span> },
           { head: "Patients", cell: (c) => <Meter label={`Patients of ${c.name}`} value={c.activePatients} max={c.maxActivePatients} />, className: "md:min-w-56" },
           { head: "Open tasks", end: true, cell: (c) => number(c.openTasks) },
           { head: "Overdue tasks", end: true, cell: (c) => (c.overdueTasks > 0 ? <span className="font-semibold text-red-700">{number(c.overdueTasks)}</span> : "0") },

@@ -74,7 +74,7 @@ public class TaskServiceImpl implements TaskService {
         if (!me.isAdmin()) {
             filter.and(VISIBLE).param("user", me.id()).param("coordinator", me.coordinatorId());
         }
-        return paged.run(SELECT, FROM, filter, "(t.status IN ('DONE', 'CANCELLED')), t.due_at NULLS LAST, array_position(ARRAY['HIGH','NORMAL','LOW'], t.priority::text), t.created_at DESC",
+        return paged.run(SELECT, FROM, filter, "(t.status IN ('DONE', 'CANCELLED')), (t.priority <> 'URGENT'), t.due_at NULLS LAST, array_position(ARRAY['HIGH','NORMAL','LOW'], t.priority::text), t.created_at DESC",
                 page, size, TaskServiceImpl::row);
     }
 
@@ -139,6 +139,24 @@ public class TaskServiceImpl implements TaskService {
     }
 
     @Override
+    @Transactional
+    public TaskView escalate(AuthUser me, UUID id, String reason) {
+        AgencyTask t = require(me, id);
+        States.require(t.getStatus(), TaskStatus.OPEN, TaskStatus.IN_PROGRESS);
+        if (t.getEscalatedAt() != null) {
+            throw ApiException.conflict("ALREADY_ESCALATED", "The administrators already know about this task.");
+        }
+        t.setPriority(TaskPriority.URGENT);
+        t.setEscalatedAt(clock.instant());
+        t.setEscalationReason(reason.trim());
+        tasks.saveAndFlush(t);
+        audit.record(me, "TASK_ESCALATED", "task", id, t.getPatientId(), t.getTitle());
+        notifications.notifyAll(users.findActiveByRole(RoleCode.SUPER_ADMIN).stream().filter(u -> !u.getId().equals(me.id())).toList(), NotificationType.STAFF_TASK_ESCALATED, "/coordinator/tasks",
+                t.getTitle(), me.fullName());
+        return view(id);
+    }
+
+    @Override
     @Transactional(readOnly = true)
     public List<TeamMember> team() {
         return Stream.of(RoleCode.AGENCY_COORDINATOR, RoleCode.SUPER_ADMIN).flatMap(role -> users.findActiveByRole(role).stream())
@@ -191,6 +209,6 @@ public class TaskServiceImpl implements TaskService {
         return new TaskView(Rows.uuid(rs, "id"), Rows.uuid(rs, "patient_id"), rs.getString("patient_name"), rs.getString("patient_phone"), rs.getString("patient_zone"), Rows.uuid(rs, "assignee_id"),
                 rs.getString("assignee_name"), rs.getString("creator_name"), Rows.enumeration(rs, "task_type", TaskType.class), rs.getString("title"), rs.getString("detail"),
                 Rows.enumeration(rs, "priority", TaskPriority.class), Rows.enumeration(rs, "status", TaskStatus.class), Rows.instant(rs, "due_at"), rs.getBoolean("overdue"),
-                Rows.instant(rs, "completed_at"), Rows.instant(rs, "created_at"));
+                Rows.instant(rs, "completed_at"), Rows.instant(rs, "created_at"), Rows.instant(rs, "escalated_at"), rs.getString("escalation_reason"));
     }
 }

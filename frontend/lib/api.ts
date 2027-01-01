@@ -19,6 +19,7 @@ type Params = Record<string, string | number | boolean | null | undefined>;
 interface Options {
   params?: Params;
   signal?: AbortSignal;
+  headers?: Record<string, string>;
 }
 
 /**
@@ -98,8 +99,8 @@ interface Send extends Options {
   blob?: boolean;
 }
 
-async function send<T>(method: string, path: string, { body, params, signal, csrf, token, blob }: Send = {}): Promise<T> {
-  const headers: Record<string, string> = { Accept: blob ? "*/*" : "application/json" };
+async function send<T>(method: string, path: string, { body, params, signal, headers: more, csrf, token, blob }: Send = {}): Promise<T> {
+  const headers: Record<string, string> = { ...more, Accept: blob ? "*/*" : "application/json" };
   if (token) headers.Authorization = `Bearer ${token}`;
   if (csrf) headers["X-CSRF-Token"] = readCookie("cv_csrf") ?? "";
   const form = body instanceof FormData;
@@ -181,6 +182,10 @@ export async function upload<T>(path: string, form: FormData, onProgress?: (perc
 /** Saves a protected file, for example an invoice, under its own name. */
 export async function download(path: string) {
   const { blob, filename: name } = await api.file(path);
+  saveFile(blob, name);
+}
+
+export function saveFile(blob: Blob, name: string) {
   const url = URL.createObjectURL(blob);
   const link = Object.assign(document.createElement("a"), { href: url, download: name });
   link.click();

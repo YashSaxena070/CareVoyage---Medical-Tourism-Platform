@@ -1,10 +1,14 @@
 package com.carevoyage.medicaldocument.service;
 
 import com.carevoyage.common.security.AuthUser;
+import com.carevoyage.medicaldocument.dto.DocumentDtos.DocumentReview;
 import com.carevoyage.medicaldocument.dto.DocumentDtos.DocumentView;
 import com.carevoyage.medicaldocument.dto.DocumentDtos.DownloadLink;
 import com.carevoyage.medicaldocument.entity.DocumentCategory;
+import com.carevoyage.medicaldocument.entity.DocumentReviewStatus;
 import com.carevoyage.medicaldocument.entity.DocumentType;
+
+import org.jspecify.annotations.Nullable;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -17,7 +21,17 @@ public interface DocumentService {
     /** category may be null. */
     List<DocumentView> ofPatient(UUID patientId, DocumentCategory category);
 
-    List<DocumentView> ofInquiry(UUID inquiryId);
+    /** Hospitals see approved documents only. */
+    List<DocumentView> ofInquiry(UUID inquiryId, boolean approvedOnly);
+
+    /** The patient sends a better version of a document that was not accepted. */
+    DocumentView replace(AuthUser me, UUID rejectedId, @Nullable LocalDate reportDate, String filename, byte[] content);
+
+    /** The agency accepts a document or asks for a better one. */
+    DocumentView review(AuthUser me, UUID documentId, DocumentReview review);
+
+    /** The identity check decides about all waiting identity documents at once. */
+    void decideIdentity(AuthUser me, UUID patientId, DocumentReviewStatus status, @Nullable String reason);
 
     void delete(AuthUser me, UUID documentId);
 

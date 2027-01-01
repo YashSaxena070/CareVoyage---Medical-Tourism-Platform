@@ -26,7 +26,7 @@ function Review({ review: r }: { review: ReviewView }) {
   const when = useWhen();
   const move = (publish: boolean) => () => api.post<ReviewView>(`/admin/reviews/${r.id}/moderate`, { publish });
   return (
-    <article className="rounded-xl border border-line bg-white p-5 sm:p-6">
+    <article className="sheet rounded-3xl p-5 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
         <div>
           <Stars rating={r.rating} />

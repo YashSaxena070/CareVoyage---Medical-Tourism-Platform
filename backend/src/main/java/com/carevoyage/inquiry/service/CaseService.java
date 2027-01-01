@@ -26,6 +26,8 @@ public interface CaseService {
 
     CaseDetail admit(AuthUser me, UUID caseId);
 
+    CaseDetail startTreatment(AuthUser me, UUID caseId);
+
     CaseDetail discharge(AuthUser me, UUID caseId);
 
     DocumentView addDocument(AuthUser me, UUID caseId, DocumentType type, LocalDate reportDate, String filename, byte[] content);

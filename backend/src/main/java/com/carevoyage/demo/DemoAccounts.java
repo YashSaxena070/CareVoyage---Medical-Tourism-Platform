@@ -46,7 +46,9 @@ public class DemoAccounts implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments args) {
-        if (users.findByEmail("admin" + DOMAIN).isPresent()) {
+        User admin = users.findByEmail("admin" + DOMAIN).orElse(null);
+        if (admin != null) {
+            followPassword(admin, properties.demo().password());
             return;
         }
         String hash = passwords.encode(properties.demo().password());
@@ -71,7 +73,16 @@ public class DemoAccounts implements ApplicationRunner {
             }).list();
             jdbc.sql("DELETE FROM notifications WHERE recipient LIKE '%' || :domain AND status = 'QUEUED'").param("domain", DOMAIN).update();
         });
-        log.info("Demo accounts created. See README.md for the list. The password is carevoyage.demo.password in application-dev.yml");
+        log.info("Demo accounts created. See README.md for the list. The password is DEMO_PASSWORD, or carevoyage.demo.password in application-dev.yml");
+    }
+
+    /** DEMO_PASSWORD can change after the first start. All demo accounts get the new one, patients too. */
+    private void followPassword(User one, String password) {
+        if (!passwords.matches(password, one.getPasswordHash())) {
+            jdbc.sql("UPDATE users SET password_hash = :hash, failed_login_attempts = 0, locked_until = NULL, updated_at = now() WHERE email LIKE '%' || :domain")
+                    .param("hash", passwords.encode(password)).param("domain", DOMAIN).update();
+            log.info("DEMO_PASSWORD has changed. All demo accounts have the new password");
+        }
     }
 
     private void create(String hash, CreateStaffRequest request) {

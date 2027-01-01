@@ -84,7 +84,7 @@ export function Users() {
             head: "Name",
             cell: (u) => (
               <Stacked
-                main={<span className="font-semibold text-navy-950">{u.fullName}</span>}
+                main={<span className="font-semibold text-ink-950">{u.fullName}</span>}
                 sub={
                   <span className="flex flex-wrap items-center gap-2">
                     {u.email}

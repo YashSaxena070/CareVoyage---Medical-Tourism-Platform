@@ -19,10 +19,17 @@ import com.carevoyage.inquiry.dto.InquiryDtos.InquiryRequest;
 import com.carevoyage.inquiry.dto.InquiryDtos.ProposeHospitalsRequest;
 import com.carevoyage.inquiry.service.CaseService;
 import com.carevoyage.inquiry.service.InquiryService;
+import com.carevoyage.medicaldocument.dto.DocumentDtos.DocumentReview;
+import com.carevoyage.medicaldocument.entity.DocumentReviewStatus;
 import com.carevoyage.medicaldocument.entity.DocumentType;
 import com.carevoyage.medicaldocument.service.DocumentService;
+import com.carevoyage.patient.dto.JourneyDtos.JourneyUpdate;
+import com.carevoyage.patient.entity.JourneyStage;
+import com.carevoyage.patient.entity.JourneyStatus;
+import com.carevoyage.patient.service.JourneyService;
 import com.carevoyage.patient.service.PatientService;
 import com.carevoyage.payment.dto.PaymentDtos.OfflinePaymentRequest;
+import com.carevoyage.payment.dto.PaymentDtos.PayRequest;
 import com.carevoyage.payment.entity.InvoiceType;
 import com.carevoyage.payment.service.InvoiceService;
 import com.carevoyage.payment.service.PaymentService;
@@ -75,9 +82,9 @@ import java.util.UUID;
 class DemoStory {
     private static final ZoneId INDIA = ZoneId.of("Asia/Kolkata");
     /** Audit entries keep the real time. The table accepts no changes, which is its purpose. */
-    private static final List<String> TABLES = List.of("users", "patient_profiles", "patient_consents", "journey_events", "medical_documents", "identity_verifications", "identity_verification_events",
+    private static final List<String> TABLES = List.of("users", "patient_profiles", "patient_consents", "patient_journeys", "journey_history", "medical_documents", "identity_verifications", "identity_verification_events",
             "treatment_inquiries", "inquiry_hospitals", "consultations", "treatment_assessments", "quotations", "quotation_items", "invoices", "invoice_items", "payments", "refunds", "patient_assignments",
-            "tasks", "conversations", "messages", "internal_notes", "follow_ups", "reviews", "travel_itineraries", "travel_bookings", "transport_bookings", "accommodation_bookings", "notifications", "leads",
+            "tasks", "conversations", "messages", "internal_notes", "patient_contacts", "follow_ups", "reviews", "travel_itineraries", "travel_bookings", "transport_bookings", "accommodation_bookings", "notifications", "leads",
             "data_requests");
     /** Moments chosen by the story itself. They are correct from the start. */
     private static final Set<String> FIXED = Set.of("consultations.scheduled_start", "consultations.scheduled_end", "follow_ups.due_at", "transport_bookings.pickup_at", "travel_bookings.starts_at",
@@ -113,6 +120,7 @@ class DemoStory {
     private final InvoiceService invoices;
     private final PaymentService payments;
     private final ItineraryService itineraries;
+    private final JourneyService journeys;
     private final TransactionTemplate transactions;
     private final Clock clock;
 
@@ -273,9 +281,21 @@ class DemoStory {
     void forward(Traveller t, double daysAgo, String message, String... hospitals) {
         List<UUID> ids = Arrays.stream(hospitals).map(this::hospital).toList();
         AuthUser coordinator = coordinator(t);
+        at(daysAgo + 1.1, () -> approveDocuments(t));
         at(daysAgo + 1, () -> inquiries.proposeHospitals(coordinator, t.inquiryId, new ProposeHospitalsRequest(ids, message)));
         at(daysAgo + 0.4, () -> inquiries.consent(t.me, t.inquiryId, ids));
         at(daysAgo, () -> inquiries.forward(coordinator, t.inquiryId).cases().forEach(c -> t.cases.put(c.hospitalSlug(), c.id())));
+    }
+
+    void approveDocuments(Traveller t) {
+        documents.ofInquiry(t.inquiryId, false).forEach(d -> documents.review(coordinator(t), d.id(), new DocumentReview(DocumentReviewStatus.APPROVED, null)));
+    }
+
+    /** The coordinator closes the case. */
+    void close(Traveller t, double daysAgo, JourneyStatus status, String reason) {
+        boolean completed = status == JourneyStatus.COMPLETED;
+        at(daysAgo, () -> journeys.update(coordinator(t), t.patientId, new JourneyUpdate(completed ? JourneyStage.COMPLETED : journeys.stageOf(t.patientId), status, null, null, reason)));
+        jdbc.sql("UPDATE patient_journeys SET completion_date = :date WHERE patient_id = :p AND completion_date IS NOT NULL").param("date", day(daysAgo)).param("p", t.patientId).update();
     }
 
     private UUID hospital(String slug) {
@@ -363,7 +383,7 @@ class DemoStory {
     void pay(Traveller t, UUID invoice) {
         if ("sandbox".equals(properties.payments().provider())) {
             String currency = jdbc.sql("SELECT preferred_currency FROM patient_profiles WHERE id = :p").param("p", t.patientId).query(String.class).single();
-            payments.finishSandbox(t.me, payments.pay(t.me, invoice, currency).paymentId(), true);
+            payments.finishSandbox(t.me, payments.pay(t.me, invoice, new PayRequest(currency, null), null).paymentId(), true);
         } else {
             AuthUser coordinator = coordinator(t);
             payments.recordOffline(coordinator, invoice, new OfflinePaymentRequest(invoices.detail(coordinator, invoice).outstandingInr(), "Bank transfer (demo)", LocalDate.now(clock)));
@@ -380,6 +400,7 @@ class DemoStory {
 
     void treat(Traveller t, double admittedDaysAgo, double dischargedDaysAgo, String hospital) {
         at(admittedDaysAgo, () -> cases.admit(desk(hospital), t.cases.get(hospital)));
+        at(admittedDaysAgo - 0.8, () -> cases.startTreatment(desk(hospital), t.cases.get(hospital)));
         at(dischargedDaysAgo, () -> {
             AuthUser desk = desk(hospital);
             LocalDate date = day(dischargedDaysAgo);

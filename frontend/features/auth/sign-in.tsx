@@ -94,13 +94,13 @@ function PasswordStep({ onDone }: { onDone: (result: AuthResult) => void }) {
         </Button>
       </form>
       <p className="mt-5 text-sm">
-        <Link href="/forgot-password" className="font-medium text-teal-700 underline-offset-4 hover:underline">
+        <Link href="/forgot-password" className="font-medium text-brand-700 underline-offset-4 hover:underline">
           {t.forgot}
         </Link>
       </p>
       <p className="mt-8 border-t border-line pt-6 text-sm">
         {t.noAccount}{" "}
-        <Link href="/register" className="font-medium text-teal-700 underline-offset-4 hover:underline">
+        <Link href="/register" className="font-medium text-brand-700 underline-offset-4 hover:underline">
           {t.register}
         </Link>
       </p>

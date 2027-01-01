@@ -8,6 +8,7 @@ import com.carevoyage.common.security.AccessPolicy;
 import com.carevoyage.common.security.AuthUser;
 import com.carevoyage.common.web.Me;
 import com.carevoyage.common.web.PageResponse;
+import com.carevoyage.travel.dto.MapDtos.NearbyHotel;
 import com.carevoyage.travel.dto.TravelDtos.BookingStatusRequest;
 import com.carevoyage.travel.dto.TravelDtos.DriverRequest;
 import com.carevoyage.travel.dto.TravelDtos.ItineraryView;
@@ -22,8 +23,10 @@ import com.carevoyage.travel.dto.TravelDtos.TravelRequest;
 import com.carevoyage.travel.entity.BookingKind;
 import com.carevoyage.travel.entity.BookingStatus;
 import com.carevoyage.travel.service.ItineraryService;
+import com.carevoyage.travel.service.MapService;
 import com.carevoyage.travel.service.PartnerBookingService;
 
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -37,7 +40,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-import jakarta.validation.Valid;
 import java.util.List;
 import java.util.UUID;
 
@@ -48,6 +50,7 @@ import java.util.UUID;
 public class TravelController {
     private final ItineraryService itineraries;
     private final PartnerBookingService partnerBookings;
+    private final MapService map;
     private final AccommodationService accommodations;
     private final AccessPolicy policy;
 
@@ -146,6 +149,12 @@ public class TravelController {
     List<AccommodationView> accommodations(@RequestParam(required = false) String city, @RequestParam(required = false) UUID nearHospitalId, @RequestParam(required = false) StayType type,
                                            @RequestParam(required = false) Integer guests, @RequestParam(defaultValue = "false") boolean stepFree) {
         return accommodations.search(city, nearHospitalId, type, guests, stepFree, true);
+    }
+
+    @GetMapping("/agency/hospitals/{hospitalId}/nearby-hotels")
+    @PreAuthorize("hasAuthority('travel.manage')")
+    List<NearbyHotel> nearbyHotels(@PathVariable UUID hospitalId) {
+        return map.hotelsNear(hospitalId);
     }
 
     @PostMapping("/agency/accommodations")

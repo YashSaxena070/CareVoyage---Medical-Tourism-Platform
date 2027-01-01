@@ -6,6 +6,11 @@ type Catalogue = Dictionary["catalogue"];
 export const treatmentName = (catalogue: Catalogue, slug: string, english: string) => (catalogue.treatments as Record<string, string | undefined>)[slug] ?? english;
 export const specialtyName = (catalogue: Catalogue, slug: string, english: string) => (catalogue.specialties as Record<string, string | undefined>)[slug] ?? english;
 
+const JOINTS = /(Adipositas|Bandscheiben|Brustkrebs|Datenschutz|Erfahrungs|Gallenblasen|Gastro|Herzklappen|Kinderwunsch|Knochenmark|Nieren|Nutzungs|Organ|Wirbelsäulen|Zahn|(?<=[a-zäöü])trans)(?=[a-zäöü]{5,})/g;
+
+/** Marks where long German words may break, for headings and cards that can be narrow. The marks are only visible at the end of a line. */
+export const soft = (text: string) => text.replace(JOINTS, "$1\u00ad");
+
 /** "in the United States": the country as part of a sentence. */
 export const placeName = (common: Dictionary["common"], code: string) => common.places[code as keyof typeof common.places] ?? common.places.other;
 

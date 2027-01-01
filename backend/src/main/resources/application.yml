@@ -99,6 +99,9 @@ logging:
   level:
     root: INFO
     com.carevoyage: INFO
+    # Damaged PDFs from patients are handled in PdfInspector and are no reason for alarm
+    org.apache.pdfbox: "OFF"
+    org.apache.fontbox: "OFF"
 
 carevoyage:
   public-url: ${PUBLIC_URL:http://localhost:3000}
@@ -145,7 +148,11 @@ carevoyage:
     razorpay-key-id: ${RAZORPAY_KEY_ID:}
     razorpay-key-secret: ${RAZORPAY_KEY_SECRET:}
     razorpay-base-url: ${RAZORPAY_BASE_URL:https://api.razorpay.com}
-    webhook-secret: ${PAYMENT_WEBHOOK_SECRET:dev-only-webhook-secret}
+    webhook-secret: ${PAYMENT_WEBHOOK_SECRET:${RAZORPAY_WEBHOOK_SECRET:dev-only-webhook-secret}}
+    # A second gateway for patients abroad. It is connected as soon as both values are set and takes part after an administrator has switched it on
+    stripe-secret-key: ${STRIPE_SECRET_KEY:}
+    stripe-webhook-secret: ${STRIPE_WEBHOOK_SECRET:}
+    stripe-base-url: ${STRIPE_BASE_URL:}
   video:
     provider: jitsi
     base-url: ${VIDEO_BASE_URL:https://meet.jit.si}
@@ -154,6 +161,10 @@ carevoyage:
   mail:
     enabled: ${MAIL_ENABLED:false}
     from: ${MAIL_FROM:CareVoyage <no-reply@carevoyage.example>}
+    resend-api-key: ${RESEND_API_KEY:}
+    resend-base-url: ${RESEND_BASE_URL:https://api.resend.com}
+  maps:
+    hotel-search-url: ${OVERPASS_URL:https://overpass-api.de/api/interpreter}
   whatsapp:
     enabled: ${WHATSAPP_ENABLED:false}
     base-url: ${WHATSAPP_BASE_URL:https://graph.facebook.com/v23.0}

@@ -5,13 +5,13 @@ import com.carevoyage.inquiry.entity.InquiryStatus;
 import com.carevoyage.medicaldocument.dto.DocumentDtos.DocumentView;
 import com.carevoyage.verification.entity.VerificationStatus;
 
-import org.jspecify.annotations.Nullable;
-
 import jakarta.validation.constraints.FutureOrPresent;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import org.jspecify.annotations.Nullable;
+
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
@@ -62,7 +62,7 @@ public final class InquiryDtos {
 
     /** Medical fields are empty as soon as the patient withdraws consent. */
     public record CaseDetail(CaseRow summary, @Nullable String patientNumber, Integer patientAge, @Nullable String medicalHistory, List<DocumentView> documents, @Nullable Instant respondedAt,
-                             @Nullable String declineReason, @Nullable Instant admittedAt, @Nullable Instant dischargedAt) {
+                             @Nullable String declineReason, @Nullable Instant admittedAt, @Nullable Instant treatmentStartedAt, @Nullable Instant dischargedAt) {
     }
 
     public record AcceptCaseRequest(@NotNull UUID doctorId) {

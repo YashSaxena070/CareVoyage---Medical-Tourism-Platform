@@ -3,8 +3,6 @@ package com.carevoyage.quotation.dto;
 import com.carevoyage.quotation.entity.ChargeCategory;
 import com.carevoyage.quotation.entity.QuotationStatus;
 
-import org.jspecify.annotations.Nullable;
-
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.Future;
@@ -15,6 +13,8 @@ import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
+import org.jspecify.annotations.Nullable;
+
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -43,6 +43,9 @@ public final class QuotationDtos {
 
     public record QuotationItemRequest(@NotNull ChargeCategory category, @NotBlank @Size(max = 300) String description, @Min(1) @Max(1000) int quantity,
                                        @NotNull @PositiveOrZero @Digits(integer = 10, fraction = 2) BigDecimal unitAmountInr, boolean estimate) {
+    }
+
+    public record ValidityRequest(@NotNull @Future LocalDate validUntil) {
     }
 
     public record QuotationRequest(@NotNull UUID caseId, @NotBlank @Size(max = 200) String title, @NotNull @Min(0) @Max(180) Integer estimatedStayDays,

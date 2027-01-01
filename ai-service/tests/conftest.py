@@ -16,9 +16,11 @@ TOKEN = "dev-only-ai-token"
 KNOWLEDGE = [
     {"title": t, "text": x, "link": link}
     for t, x, link in (
+        ("How does CareVoyage work?", "CareVoyage is an agency that plans treatment in India with you. You create an account, confirm your identity, and describe the treatment you need with your reports. Once you agree, partner hospitals read them and a doctor talks to you by video. You receive written quotations, compare them and decide. Then your coordinator plans the visa, flights, a place near the hospital and a driver. After your return your doctor follows up with you.", "/faq"),
         ("Is CareVoyage a hospital?", "No. CareVoyage is a medical facilitation agency. We introduce you to partner hospitals in India, organise consultations and quotations, and look after travel and follow-up. Doctors and hospitals make every medical decision.", "/faq"),
         ("What does CareVoyage charge?", "We charge a service fee that is shown separately from hospital charges in every comparison and on its own invoice. Your hospital bill is never mixed with our fee.", "/faq"),
         ("Can I speak to a doctor before I travel?", "Yes. Once you submit an inquiry and agree to share your reports, a partner hospital reviews your case and offers times for a video consultation. Times are shown in your own time zone.", "/faq"),
+        ("How long does it take until I can travel?", "That depends on how soon your reports are complete, when a doctor has time to speak to you, and how long your visa takes. Your dashboard always shows the current step, and your coordinator tells you what is still missing. How long you stay in India depends on the treatment: its page gives an indicative range.", "/faq"),
         ("Are the prices on this website quotations?", "No. Website prices are either market benchmarks or indicative hospital packages, and each one shows its source and when it was last checked. A quotation is prepared by a hospital for you personally after it has reviewed your case.", "/faq"),
         ("Why can the final bill differ from the quotation?", "A quotation is based on the information available before treatment. Findings during surgery, a longer stay or extra tests can change the cost. The quotation lists what is excluded and how long it is valid.", "/faq"),
         ("Which currency will I pay in?", "Hospitals quote in Indian rupees. We show an estimate in your currency together with the exchange rate, its provider and its time. Your bank or card may apply a different rate.", "/faq"),
@@ -87,6 +89,13 @@ class FakeMessages:
         """Everything that left the service in the last call."""
         last = self.calls[-1]
         return "\n".join(b["text"] for b in last["system"]) + "\n" + last["messages"][0]["content"]
+
+
+@pytest.fixture(autouse=True)
+def no_keys_of_the_developer(monkeypatch):
+    """The tests never call a provider and never depend on what is set on this machine."""
+    for name in ("ANTHROPIC_API_KEY", "GROQ_API_KEY", "AI_LLM_ENABLED", "AI_LLM_PATIENT_DATA", "AI_LLM_PROVIDER", "AI_MODEL"):
+        monkeypatch.delenv(name, raising=False)
 
 
 @pytest.fixture

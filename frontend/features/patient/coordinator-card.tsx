@@ -14,10 +14,10 @@ import type { CoordinatorCard as Card } from "@/types/api";
 function Contact({ card }: { card: Card }) {
   return (
     <p className="flex flex-wrap gap-x-4 text-sm leading-6">
-      <a dir="ltr" className="font-medium text-teal-700 hover:underline" href={`tel:${card.supportPhone.replace(/[^+\d]/g, "")}`}>
+      <a dir="ltr" className="font-medium text-brand-700 hover:underline" href={`tel:${card.supportPhone.replace(/[^+\d]/g, "")}`}>
         {card.supportPhone}
       </a>
-      <a dir="ltr" className="font-medium break-all text-teal-700 hover:underline" href={`mailto:${card.supportEmail}`}>
+      <a dir="ltr" className="font-medium break-all text-brand-700 hover:underline" href={`mailto:${card.supportEmail}`}>
         {card.supportEmail}
       </a>
     </p>

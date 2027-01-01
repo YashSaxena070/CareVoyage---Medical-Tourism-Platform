@@ -23,6 +23,7 @@
         <springdoc.version>3.1.1</springdoc.version>
         <awssdk.version>2.61.5</awssdk.version>
         <openpdf.version>3.0.8</openpdf.version>
+        <pdfbox.version>3.0.8</pdfbox.version>
         <bouncycastle.version>1.87</bouncycastle.version>
         <geoip2.version>5.3.0</geoip2.version>
         <embedded-postgres.version>2.2.3</embedded-postgres.version>
@@ -155,6 +156,16 @@
             <groupId>com.github.librepdf</groupId>
             <artifactId>openpdf</artifactId>
             <version>${openpdf.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.apache.pdfbox</groupId>
+            <artifactId>pdfbox</artifactId>
+            <version>${pdfbox.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.stripe</groupId>
+            <artifactId>stripe-java</artifactId>
+            <version>35.0.0</version>
         </dependency>
         <dependency>
             <groupId>com.maxmind.geoip2</groupId>

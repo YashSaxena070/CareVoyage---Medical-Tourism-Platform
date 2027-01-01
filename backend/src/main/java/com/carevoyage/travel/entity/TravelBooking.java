@@ -2,13 +2,13 @@ package com.carevoyage.travel.entity;
 
 import com.carevoyage.common.entity.BaseEntity;
 
-import lombok.Getter;
-import lombok.Setter;
-
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
+import lombok.Getter;
+import lombok.Setter;
+
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
@@ -31,6 +31,9 @@ public class TravelBooking extends BaseEntity {
     private String detail;
     private String providerName;
     private String confirmationCode;
+    private String flightNumber;
+    /** The ticket, visa or voucher among the patient's travel documents. */
+    private UUID documentId;
     private Instant startsAt;
     private Instant endsAt;
     private String fromPlace;

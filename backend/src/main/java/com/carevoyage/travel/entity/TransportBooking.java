@@ -1,14 +1,16 @@
 package com.carevoyage.travel.entity;
 
 import com.carevoyage.common.entity.BaseEntity;
+import com.carevoyage.common.geo.GeoPoint;
 
-import lombok.Getter;
-import lombok.Setter;
-
+import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
+import lombok.Getter;
+import lombok.Setter;
+
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
@@ -28,6 +30,10 @@ public class TransportBooking extends BaseEntity {
     private BookingStatus status = BookingStatus.REQUESTED;
     private Instant pickupAt;
     private String pickupPlace;
+
+    /** Where the driver waits. */
+    @Embedded
+    private GeoPoint position;
     private String dropPlace;
     private String flightNumber;
     private int passengers = 1;

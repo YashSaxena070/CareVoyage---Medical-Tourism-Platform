@@ -1,5 +1,8 @@
-# Local development: fictional demo data, readable logs, no external providers.
+# Local development: fictional demo data, readable logs, no external providers unless .env names them.
 spring:
+  config:
+    # The file that Docker Compose reads, so that keys are written down only once. Real environment variables win.
+    import: optional:file:.env[.properties],optional:file:../.env[.properties]
   flyway:
     locations: classpath:db/migration,classpath:db/demo
     out-of-order: true

@@ -49,12 +49,12 @@ export function FollowUpCard({ f, area, showPatient = true }: { f: FollowUpView;
   const when = useWhen();
   const open = f.status === "SCHEDULED" || f.status === "RESPONDED";
   return (
-    <article className="rounded-xl border border-line bg-white p-5 sm:p-6">
+    <article className="sheet rounded-3xl p-5 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
         <div className="min-w-0">
           <h3 className="text-lg font-semibold">{f.title}</h3>
           <p className="mt-1 text-sm leading-6 text-slate">
-            {showPatient && (area === "agency" ? <Link className="font-medium text-teal-700 hover:underline" href={`/coordinator/patients/${f.patientId}`}>{f.patientName}</Link> : <span className="font-medium text-navy-950">{f.patientName}</span>)}
+            {showPatient && (area === "agency" ? <Link className="font-medium text-brand-700 hover:underline" href={`/coordinator/patients/${f.patientId}`}>{f.patientName}</Link> : <span className="font-medium text-ink-950">{f.patientName}</span>)}
             {showPatient && " · "}
             Due {when.dateTime(f.dueAt)}
             {f.createdByName && ` · From ${f.createdByName}`}
@@ -64,7 +64,7 @@ export function FollowUpCard({ f, area, showPatient = true }: { f: FollowUpView;
       </div>
       <p className="mt-4 max-w-3xl leading-7 whitespace-pre-line">{f.instructions}</p>
       {f.patientResponse && (
-        <div className={cn("mt-4 rounded-lg px-5 py-4 text-sm leading-6 ring-1 ring-inset", f.needsAttention ? "bg-red-50 ring-red-700/15" : "bg-teal-50 ring-teal-700/15")}>
+        <div className={cn("mt-4 rounded-lg px-5 py-4 text-sm leading-6 ring-1 ring-inset", f.needsAttention ? "bg-red-50 ring-red-700/15" : "bg-brand-50 ring-brand-700/15")}>
           <p className="font-semibold">Answer of {when.dateTime(f.respondedAt)}</p>
           <p dir="auto" className="mt-1 whitespace-pre-line">
             {f.patientResponse}

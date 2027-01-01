@@ -23,6 +23,9 @@ public interface ConsultationService {
 
     ConsultationView requestOtherTimes(AuthUser me, UUID id, String message);
 
+    /** The doctor or the hospital moves a booked consultation to another free time of the same doctor. */
+    ConsultationView reschedule(AuthUser me, UUID id, UUID slotId, String reason);
+
     ConsultationView cancel(AuthUser me, UUID id, String reason);
 
     JoinLink join(AuthUser me, UUID id);

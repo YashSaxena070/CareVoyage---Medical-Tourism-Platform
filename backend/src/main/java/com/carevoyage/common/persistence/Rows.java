@@ -1,5 +1,8 @@
 package com.carevoyage.common.persistence;
 
+import com.carevoyage.common.geo.GeoPoint;
+
+import java.math.BigDecimal;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
@@ -31,6 +34,12 @@ public final class Rows {
     public static Integer integer(ResultSet rs, String column) throws SQLException {
         Number value = (Number) rs.getObject(column);
         return value == null ? null : value.intValue();
+    }
+
+    /** The columns latitude and longitude. */
+    public static GeoPoint position(ResultSet rs) throws SQLException {
+        BigDecimal latitude = rs.getBigDecimal("latitude");
+        return latitude == null ? null : new GeoPoint(latitude, rs.getBigDecimal("longitude"));
     }
 
     public static List<String> strings(ResultSet rs, String column) throws SQLException {

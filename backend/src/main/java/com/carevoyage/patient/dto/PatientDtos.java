@@ -1,18 +1,17 @@
 package com.carevoyage.patient.dto;
 
 import com.carevoyage.auth.dto.AuthDtos;
-import com.carevoyage.patient.entity.JourneyStage;
+import com.carevoyage.patient.dto.JourneyDtos.JourneyView;
 import com.carevoyage.patient.entity.PatientProfile;
-import com.carevoyage.patient.service.JourneyService.StageView;
 import com.carevoyage.user.entity.User;
 import com.carevoyage.verification.entity.VerificationStatus;
-
-import org.jspecify.annotations.Nullable;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Past;
 import jakarta.validation.constraints.Size;
+import org.jspecify.annotations.Nullable;
+
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
@@ -30,13 +29,13 @@ public final class PatientDtos {
                                      String countryName, @Nullable String city, LocalDate dateOfBirth, String preferredLanguage,
                                      String preferredCurrency, String timeZone, String emergencyContactName,
                                      String emergencyContactPhone, String emergencyContactRelation, boolean whatsappOptIn,
-                                     VerificationStatus verificationStatus, JourneyStage journeyStage) {
+                                     VerificationStatus verificationStatus) {
         public static PatientProfileView of(PatientProfile p) {
             User u = p.getUser();
             return new PatientProfileView(p.getId(), p.getPatientNumber(), u.getFullName(), u.getEmail(), u.getPhone(),
                     p.getCountry().getIsoCode(), p.getCountry().getName(), p.getCity(), p.getDateOfBirth(), u.getPreferredLanguage(),
                     p.getPreferredCurrency(), u.getTimeZone(), p.getEmergencyContactName(), p.getEmergencyContactPhone(),
-                    p.getEmergencyContactRelation(), u.isWhatsappOptIn(), p.getVerificationStatus(), p.getJourneyStage());
+                    p.getEmergencyContactRelation(), u.isWhatsappOptIn(), p.getVerificationStatus());
         }
     }
 
@@ -58,7 +57,7 @@ public final class PatientDtos {
     public record NextAction(String code, String title, String detail, String link) {
     }
 
-    public record PatientDashboard(PatientProfileView profile, List<StageView> timeline, List<NextAction> nextActions,
+    public record PatientDashboard(PatientProfileView profile, JourneyView journey, List<NextAction> nextActions,
                                    int openInquiries, int activeQuotations, int unpaidInvoices, @Nullable Instant nextConsultationAt,
                                    @Nullable UUID nextConsultationId, @Nullable String coordinatorName) {
     }

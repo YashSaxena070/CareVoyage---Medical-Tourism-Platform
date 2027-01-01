@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.UUID;
 
 public interface SlotService {
-    List<SlotView> list(UUID doctorId, Instant from, Instant to);
+    List<SlotView> list(AuthUser me, UUID doctorId, Instant from, Instant to);
 
     List<SlotView> add(AuthUser me, UUID doctorId, SlotRequest request);
 

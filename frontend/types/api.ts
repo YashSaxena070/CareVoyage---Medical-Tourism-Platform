@@ -11,25 +11,30 @@ export type ChargeCategory = "CONSULTATION" | "HOSPITAL_CHARGES" | "PROCEDURE" |
 export type ChecklistState = "PRESENT" | "OUTDATED" | "MISSING";
 export type ConsentType = "TERMS" | "PRIVACY" | "MEDICAL_DATA_SHARING" | "AI_PROCESSING" | "WHATSAPP";
 export type ConsultationStatus = "PROPOSED" | "SCHEDULED" | "IN_PROGRESS" | "COMPLETED" | "CANCELLED" | "NO_SHOW";
+export type ContactChannel = "PHONE" | "VIDEO" | "EMAIL" | "WHATSAPP" | "IN_PERSON";
 export type DeliveryStatus = "QUEUED" | "SENT" | "DELIVERED" | "FAILED" | "SKIPPED";
-export type DocumentCategory = "IDENTITY" | "MEDICAL" | "DISCHARGE" | "TRAVEL";
-export type DocumentType = "PASSPORT" | "NATIONAL_ID" | "MEDICAL_REPORT" | "PRESCRIPTION" | "LAB_REPORT" | "IMAGING_REPORT" | "TREATMENT_RECORD" | "DISCHARGE_SUMMARY" | "VISA_DOCUMENT" | "OTHER";
+export type DocumentCategory = "IDENTITY" | "MEDICAL" | "DISCHARGE" | "TRAVEL" | "FINANCIAL";
+export type DocumentReviewStatus = "PENDING" | "APPROVED" | "REJECTED";
+export type DocumentType = "PASSPORT" | "NATIONAL_ID" | "MEDICAL_HISTORY" | "MEDICAL_REPORT" | "PRESCRIPTION" | "LAB_REPORT" | "IMAGING_REPORT" | "XRAY" | "TREATMENT_RECORD" | "DISCHARGE_SUMMARY" | "FOLLOW_UP_DOCUMENT" | "VISA_DOCUMENT" | "TRAVEL_DOCUMENT" | "HOSPITAL_QUOTATION" | "PAYMENT_RECEIPT" | "OTHER";
 export type DraftPurpose = "DOCUMENTS_MISSING" | "INQUIRY_UPDATE" | "CONSULTATION" | "QUOTATION" | "TRAVEL_PLAN" | "PAYMENT_REMINDER" | "FOLLOW_UP" | "GENERAL";
 export type ExtractionStatus = "COMPLETED" | "FAILED";
 export type FollowUpStatus = "SCHEDULED" | "RESPONDED" | "COMPLETED" | "CANCELLED";
 export type InquiryStatus = "SUBMITTED" | "DOCUMENTS_REQUIRED" | "AWAITING_CONSENT" | "READY_TO_FORWARD" | "WITH_HOSPITAL" | "CONSULTATION" | "QUOTED" | "ACCEPTED" | "IN_TREATMENT" | "COMPLETED" | "CLOSED" | "CANCELLED";
 export type IntegrationState = "LIVE" | "TEST_MODE" | "OFF" | "UNREACHABLE";
 export type InvoiceStatus = "DRAFT" | "ISSUED" | "PARTIALLY_PAID" | "PAID" | "VOID";
-export type InvoiceType = "AGENCY_SERVICE" | "HOSPITAL" | "TRAVEL" | "CONSULTATION";
+export type InvoiceType = "AGENCY_SERVICE" | "HOSPITAL" | "TRAVEL" | "ACCOMMODATION" | "CONSULTATION" | "OTHER";
 export type ItineraryStatus = "PLANNING" | "CONFIRMED" | "ARRIVED" | "COMPLETED";
-export type JourneyStage = "REGISTRATION" | "VERIFICATION" | "MEDICAL_REVIEW" | "CONSULTATION" | "QUOTATION" | "CONFIRMATION" | "TRAVEL_PLANNING" | "ARRIVAL" | "TREATMENT" | "DISCHARGE" | "FOLLOW_UP";
+export type JourneyStage = "REGISTRATION" | "IDENTITY_VERIFICATION" | "MEDICAL_DOCUMENT_COLLECTION" | "DOCUMENT_REVIEW" | "HOSPITAL_REFERRAL" | "DOCTOR_CONSULTATION" | "TREATMENT_QUOTATION" | "QUOTATION_APPROVAL" | "PAYMENT" | "TRAVEL_PLANNING" | "ARRIVAL" | "HOSPITAL_ADMISSION" | "TREATMENT" | "DISCHARGE" | "POST_TREATMENT_FOLLOWUP" | "COMPLETED";
+export type JourneyStatus = "PENDING" | "IN_PROGRESS" | "ON_HOLD" | "COMPLETED" | "CANCELLED";
 export type LeadStatus = "NEW" | "CONTACTED" | "CONVERTED" | "CLOSED";
 export type LeadType = "CONTACT" | "CONSULTATION";
 export type NotificationChannel = "IN_APP" | "EMAIL" | "WHATSAPP";
-export type NotificationType = "EMAIL_CODE" | "RESET_CODE" | "STAFF_INVITATION" | "ACCOUNT_EXISTS" | "WELCOME" | "PASSWORD_CHANGED" | "VERIFICATION_RECEIVED" | "VERIFICATION_APPROVED" | "VERIFICATION_REJECTED" | "VERIFICATION_RESUBMIT" | "COORDINATOR_ASSIGNED" | "INQUIRY_RECEIVED" | "DOCUMENTS_REQUIRED" | "CONSENT_REQUESTED" | "INQUIRY_FORWARDED" | "HOSPITAL_DECLINED" | "CONSULTATION_PROPOSED" | "CONSULTATION_SCHEDULED" | "CONSULTATION_REMINDER" | "CONSULTATION_CANCELLED" | "ASSESSMENT_READY" | "QUOTATION_RECEIVED" | "QUOTATION_CONFIRMED" | "ITINERARY_UPDATED" | "BOOKING_UPDATED" | "DRIVER_ASSIGNED" | "TRAVEL_REMINDER" | "INVOICE_ISSUED" | "PAYMENT_RECEIVED" | "PAYMENT_FAILED" | "REFUND_UPDATE" | "REFUND_DELAYED" | "FOLLOW_UP_SCHEDULED" | "FOLLOW_UP_REMINDER" | "DISCHARGE_READY" | "NEW_MESSAGE" | "DELETION_COMPLETED" | "DELETION_DECLINED" | "STAFF_VERIFICATION_WAITING" | "STAFF_PATIENT_ASSIGNED" | "STAFF_INQUIRY_SUBMITTED" | "STAFF_CONSENT_GIVEN" | "STAFF_CASE_FORWARDED" | "STAFF_CASE_ANSWER" | "STAFF_SLOT_SELECTED" | "STAFF_QUOTATION_ANSWER" | "STAFF_QUOTATION_TO_CONFIRM" | "STAFF_TASK_ASSIGNED" | "STAFF_TASK_REMINDER" | "STAFF_BOOKING_ASSIGNED" | "STAFF_FOLLOW_UP_ATTENTION" | "STAFF_PATIENT_MESSAGE" | "STAFF_PROFILE_DECISION" | "STAFF_LEAD" | "STAFF_TRAVEL_REQUEST" | "STAFF_APPROVAL_WAITING";
+export type NotificationTopic = "IMPORTANT" | "CASE" | "APPOINTMENTS" | "PAYMENTS" | "TRAVEL" | "MESSAGES" | "WORK";
+export type NotificationType = "EMAIL_CODE" | "RESET_CODE" | "STAFF_INVITATION" | "ACCOUNT_EXISTS" | "WELCOME" | "PASSWORD_CHANGED" | "VERIFICATION_RECEIVED" | "VERIFICATION_APPROVED" | "VERIFICATION_REJECTED" | "VERIFICATION_RESUBMIT" | "COORDINATOR_ASSIGNED" | "INQUIRY_RECEIVED" | "DOCUMENTS_REQUIRED" | "DOCUMENT_APPROVED" | "DOCUMENT_REJECTED" | "JOURNEY_STAGE_UPDATED" | "CONSENT_REQUESTED" | "INQUIRY_FORWARDED" | "HOSPITAL_DECLINED" | "CONSULTATION_PROPOSED" | "CONSULTATION_SCHEDULED" | "CONSULTATION_RESCHEDULED" | "CONSULTATION_REMINDER" | "CONSULTATION_CANCELLED" | "ASSESSMENT_READY" | "QUOTATION_RECEIVED" | "QUOTATION_CONFIRMED" | "QUOTATION_VALIDITY_CHANGED" | "ITINERARY_UPDATED" | "BOOKING_UPDATED" | "DRIVER_ASSIGNED" | "TRAVEL_REMINDER" | "INVOICE_ISSUED" | "PAYMENT_RECEIVED" | "PAYMENT_FAILED" | "REFUND_UPDATE" | "REFUND_DELAYED" | "FOLLOW_UP_SCHEDULED" | "FOLLOW_UP_REMINDER" | "DISCHARGE_READY" | "NEW_MESSAGE" | "DELETION_COMPLETED" | "DELETION_DECLINED" | "STAFF_VERIFICATION_WAITING" | "STAFF_PATIENT_ASSIGNED" | "STAFF_INQUIRY_SUBMITTED" | "STAFF_CONSENT_GIVEN" | "STAFF_CASE_FORWARDED" | "STAFF_CASE_ANSWER" | "STAFF_SLOT_SELECTED" | "STAFF_QUOTATION_ANSWER" | "STAFF_QUOTATION_TO_CONFIRM" | "STAFF_TASK_ASSIGNED" | "STAFF_TASK_REMINDER" | "STAFF_TASK_ESCALATED" | "STAFF_BOOKING_ASSIGNED" | "STAFF_FOLLOW_UP_ATTENTION" | "STAFF_PATIENT_MESSAGE" | "STAFF_PROFILE_DECISION" | "STAFF_LEAD" | "STAFF_TRAVEL_REQUEST" | "STAFF_APPROVAL_WAITING";
 export type PackageStatus = "PENDING_REVIEW" | "PUBLISHED" | "REJECTED" | "ARCHIVED";
-export type PaymentProvider = "RAZORPAY" | "SANDBOX" | "OFFLINE";
+export type PaymentProvider = "RAZORPAY" | "STRIPE" | "SANDBOX" | "OFFLINE";
 export type PaymentStatus = "CREATED" | "AUTHORIZED" | "CAPTURED" | "FAILED" | "PARTIALLY_REFUNDED" | "REFUNDED";
+export type PlaceKind = "HOSPITAL" | "AIRPORT" | "STAY" | "PICKUP";
 export type PriceSource = "HOSPITAL_CONFIRMED" | "AGENCY_ESTIMATE" | "ILLUSTRATIVE";
 export type ProfileStatus = "DRAFT" | "PENDING_REVIEW" | "VERIFIED" | "REJECTED" | "SUSPENDED";
 export type QuotationStatus = "DRAFT" | "SENT" | "ACCEPTED" | "DECLINED" | "EXPIRED" | "WITHDRAWN";
@@ -39,7 +44,7 @@ export type ReviewStatus = "PENDING" | "PUBLISHED" | "REJECTED";
 export type RoleCode = "PATIENT" | "HOSPITAL_ADMIN" | "DOCTOR" | "AGENCY_COORDINATOR" | "TRAVEL_PARTNER" | "SUPER_ADMIN";
 export type SlotStatus = "AVAILABLE" | "OFFERED" | "BOOKED" | "CANCELLED";
 export type StayType = "HOTEL" | "SERVICED_APARTMENT" | "GUEST_HOUSE";
-export type TaskPriority = "LOW" | "NORMAL" | "HIGH";
+export type TaskPriority = "LOW" | "NORMAL" | "HIGH" | "URGENT";
 export type TaskStatus = "OPEN" | "IN_PROGRESS" | "DONE" | "CANCELLED";
 export type TaskType = "GENERAL" | "CALL" | "DOCUMENT" | "TRAVEL" | "FOLLOW_UP";
 export type TravelServiceType = "FLIGHT" | "VISA" | "SIM_CARD" | "TRANSLATION" | "TOURISM" | "OTHER" | "AIRPORT_PICKUP" | "AIRPORT_DROP" | "HOSPITAL_TRANSFER" | "PRIVATE_CAR" | "STAY";
@@ -63,6 +68,7 @@ export interface AccommodationRequest {
   amenities: string[];
   wheelchairAccessible: boolean;
   active: boolean;
+  position?: GeoPoint | null;
 }
 
 export interface AccommodationView {
@@ -80,6 +86,7 @@ export interface AccommodationView {
   wheelchairAccessible: boolean;
   active: boolean;
   demo: boolean;
+  position: GeoPoint | null;
 }
 
 export interface AccountView {
@@ -116,7 +123,7 @@ export interface AccreditationView {
 export interface AgencyPatientDetail {
   profile: PatientProfileView;
   summary: AgencyPatientRow;
-  timeline: StageView[];
+  journey: JourneyDetail;
   assignments: AssignmentView[];
   aiConsent: boolean;
   accountActive: boolean;
@@ -129,11 +136,16 @@ export interface AgencyPatientRow {
   countryName: string;
   preferredLanguage: string;
   verificationStatus: VerificationStatus;
+  caseId: string;
   journeyStage: JourneyStage;
+  journeyStatus: JourneyStatus;
+  stageSince: string;
+  stageLate: boolean;
   coordinatorName: string | null;
   openInquiries: number;
   openTasks: number;
   unreadMessages: number;
+  documentsToReview: number;
   registeredAt: string;
 }
 
@@ -306,6 +318,7 @@ export interface CaseDetail {
   respondedAt: string | null;
   declineReason: string | null;
   admittedAt: string | null;
+  treatmentStartedAt: string | null;
   dischargedAt: string | null;
 }
 
@@ -427,6 +440,13 @@ export interface ConsultationView {
   cancelReason: string | null;
   offeredSlots: SlotView[];
   assessment: AssessmentView | null;
+}
+
+export interface ContactRequest {
+  channel: ContactChannel;
+  fromPatient: boolean;
+  summary: string;
+  contactedAt?: string | null;
 }
 
 export interface ConversationView {
@@ -577,6 +597,7 @@ export interface DeliveryView {
   error: string | null;
   createdAt: string;
   sentAt: string | null;
+  repeatable: boolean;
 }
 
 export interface DiscoveryAnswer {
@@ -667,6 +688,11 @@ export interface DocumentIdsRequest {
   documentIds: string[];
 }
 
+export interface DocumentReview {
+  status: DocumentReviewStatus;
+  reason?: string | null;
+}
+
 export interface DocumentView {
   id: string;
   category: DocumentCategory;
@@ -679,6 +705,11 @@ export interface DocumentView {
   uploadedBy: string | null;
   uploadedByPatient: boolean;
   retentionUntil: string | null;
+  reviewStatus: DocumentReviewStatus;
+  reviewReason: string | null;
+  reviewedAt: string | null;
+  replaced: boolean;
+  pageCount: number | null;
 }
 
 export interface DownloadLink {
@@ -708,8 +739,21 @@ export interface DriverRequest {
   vehicle: string;
 }
 
+export interface EmailChoices {
+  topics: NotificationTopic[];
+  emailOff: NotificationTopic[];
+}
+
+export interface EmailChoicesRequest {
+  emailOff: NotificationTopic[];
+}
+
 export interface EmailRequest {
   email: string;
+}
+
+export interface EscalationRequest {
+  reason: string;
 }
 
 export interface ExtractedField {
@@ -771,6 +815,26 @@ export interface FollowUpView {
   doctorName: string | null;
 }
 
+export interface GatewayCheck {
+  working: boolean;
+  message: string;
+}
+
+export interface GatewayView {
+  provider: PaymentProvider;
+  connected: boolean;
+  testMode: boolean;
+  active: boolean;
+  currencies: string[];
+  webhookUrl: string | null;
+  lastEventAt: string | null;
+}
+
+export interface GeoPoint {
+  latitude: number;
+  longitude: number;
+}
+
 export interface GrantConsentRequest {
   type: ConsentType;
 }
@@ -809,6 +873,7 @@ export interface HospitalDetail {
   packages: PackageView[];
   doctors: DoctorCard[];
   images: ImageView[];
+  places: MapPlace[];
 }
 
 export interface HospitalEstimate {
@@ -861,6 +926,7 @@ export interface HospitalProfileView {
   staffCount: number;
   updatedAt: string;
   images: ImageView[];
+  position: GeoPoint | null;
 }
 
 export interface HospitalRequest {
@@ -881,6 +947,7 @@ export interface HospitalRequest {
   languages: string[];
   specialtySlugs: string[];
   featured?: boolean | null;
+  position?: GeoPoint | null;
 }
 
 export interface ImageView {
@@ -1042,6 +1109,9 @@ export interface ItineraryEntry {
   address: string | null;
   guests: number | null;
   attendant: boolean;
+  position: GeoPoint | null;
+  documentId: string | null;
+  roomType: string | null;
 }
 
 export interface ItineraryView {
@@ -1055,11 +1125,48 @@ export interface ItineraryView {
   entries: ItineraryEntry[];
   confirmedTotalInr: number;
   tourismCleared: boolean;
+  places: MapPlace[];
 }
 
 export interface JoinLink {
   url: string;
   closesAt: string | null;
+}
+
+export interface JourneyChange {
+  previousStage: JourneyStage | null;
+  newStage: JourneyStage;
+  status: JourneyStatus;
+  updatedBy: string | null;
+  reason: string;
+  changedAt: string;
+}
+
+export interface JourneyDetail {
+  journey: JourneyView;
+  history: JourneyChange[];
+  allowedStages: JourneyStage[];
+  datesFromTravelPlan: boolean;
+  late: boolean;
+}
+
+export interface JourneyUpdate {
+  stage: JourneyStage;
+  status: JourneyStatus;
+  expectedArrivalDate?: string | null;
+  expectedDepartureDate?: string | null;
+  reason: string;
+}
+
+export interface JourneyView {
+  caseId: string;
+  currentStage: JourneyStage;
+  status: JourneyStatus;
+  stageSince: string;
+  expectedArrivalDate: string | null;
+  expectedDepartureDate: string | null;
+  completionDate: string | null;
+  stages: StageView[];
 }
 
 export interface LeadRequest {
@@ -1099,6 +1206,15 @@ export interface LeadView {
 export interface LoginRequest {
   email: string;
   password: string;
+}
+
+export interface MapPlace {
+  kind: PlaceKind;
+  name: string;
+  detail: string | null;
+  position: GeoPoint;
+  distanceKm: number | null;
+  demo: boolean;
 }
 
 export interface MessageRequest {
@@ -1175,6 +1291,16 @@ export interface NamedCount {
   code: string;
   name: string;
   count: number;
+}
+
+export interface NearbyHotel {
+  name: string;
+  kind: string;
+  address: string | null;
+  phone: string | null;
+  position: GeoPoint;
+  distanceKm: number;
+  mapUrl: string;
 }
 
 export interface NextAction {
@@ -1292,7 +1418,7 @@ export interface PartnerView {
 
 export interface PatientDashboard {
   profile: PatientProfileView;
-  timeline: StageView[];
+  journey: JourneyView;
   nextActions: NextAction[];
   openInquiries: number;
   activeQuotations: number;
@@ -1320,7 +1446,6 @@ export interface PatientProfileView {
   emergencyContactRelation: string;
   whatsappOptIn: boolean;
   verificationStatus: VerificationStatus;
-  journeyStage: JourneyStage;
 }
 
 export interface PatientReviews {
@@ -1343,6 +1468,12 @@ export interface PatientVerification {
 
 export interface PayRequest {
   currency: string;
+  provider?: PaymentProvider | null;
+}
+
+export interface PaymentOption {
+  currency: string;
+  providers: PaymentProvider[];
 }
 
 export interface PaymentOrder {
@@ -1350,6 +1481,7 @@ export interface PaymentOrder {
   reference: string;
   provider: PaymentProvider;
   orderId: string;
+  checkoutUrl: string | null;
   publicKey: string | null;
   amountInr: number;
   currency: string;
@@ -1357,6 +1489,13 @@ export interface PaymentOrder {
   amountMinor: number;
   rate: RateView;
   description: string;
+}
+
+export interface PaymentStep {
+  at: string;
+  action: string;
+  detail: string;
+  actor: string | null;
 }
 
 export interface PaymentView {
@@ -1367,7 +1506,9 @@ export interface PaymentView {
   invoiceType: InvoiceType;
   patientId: string;
   patientName: string;
+  caseId: string;
   status: PaymentStatus;
+  refundPending: boolean;
   amountInr: number;
   refundedInr: number;
   currency: string;
@@ -1561,6 +1702,11 @@ export interface RejectRequest {
   reason: string;
 }
 
+export interface RescheduleRequest {
+  slotId: string;
+  reason: string;
+}
+
 export interface ResetPasswordRequest {
   email: string;
   code: string;
@@ -1643,6 +1789,8 @@ export interface ServiceBookingRequest {
   toPlace?: string | null;
   amountInr: number;
   partnerId?: string | null;
+  flightNumber?: string | null;
+  documentId?: string | null;
 }
 
 export interface SessionView {
@@ -1690,7 +1838,6 @@ export interface StageView {
   stage: JourneyStage;
   state: string;
   reachedAt: string | null;
-  detail: string | null;
 }
 
 export interface StatusRequest {
@@ -1708,6 +1855,7 @@ export interface StayRequest {
   nightlyRateInr?: number | null;
   confirmationCode?: string | null;
   partnerId?: string | null;
+  roomType?: string | null;
 }
 
 export interface SuggestedLink {
@@ -1747,6 +1895,8 @@ export interface TaskView {
   overdue: boolean;
   completedAt: string | null;
   createdAt: string;
+  escalatedAt: string | null;
+  escalationReason: string | null;
 }
 
 export interface TeamMember {
@@ -1769,6 +1919,7 @@ export interface TransportRequest {
   vehicle?: string | null;
   amountInr: number;
   partnerId?: string | null;
+  position?: GeoPoint | null;
 }
 
 export interface TravelBoardRow {
@@ -1918,6 +2069,10 @@ export interface UserView {
   lastLoginAt: string | null;
   createdAt: string;
   demo: boolean;
+}
+
+export interface ValidityRequest {
+  validUntil: string;
 }
 
 export interface VerificationDetail {

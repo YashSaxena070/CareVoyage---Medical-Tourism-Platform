@@ -21,8 +21,8 @@ export default async function FaqPage() {
       {!agency.demo && (
         <JsonLd data={{ "@type": "FAQPage", mainEntity: faqs.map((f) => ({ "@type": "Question", name: f.question, acceptedAnswer: { "@type": "Answer", text: f.answer } })) }} />
       )}
-      <PageIntro title={t.title} text={t.text} />
-      <Section className="pt-12 md:pt-14">
+      <PageIntro title={t.title} text={t.text} model="brain" />
+      <Section className="pt-10 md:pt-12">
         <FaqSearch groups={groups} label={t.searchLabel} none={t.none} note={locale === "en" ? undefined : common.englishOnly} />
         <div className="mt-12">
           <MoreLink href="/contact">{t.more}</MoreLink>

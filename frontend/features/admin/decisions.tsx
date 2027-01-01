@@ -37,7 +37,7 @@ export function ProfileDecision({ path, name, kind, status, reason }: ProfilePro
   );
   if (status === "PENDING_REVIEW") {
     return (
-      <section className="rounded-xl bg-teal-50 p-5 ring-1 ring-teal-700/15 ring-inset sm:p-6">
+      <section className="rounded-xl bg-brand-50 p-5 ring-1 ring-brand-700/15 ring-inset sm:p-6">
         <ProfileState status={status} />
         <p className="mt-2 leading-7">{CHECKS[kind]}</p>
         <div className="mt-4 flex flex-wrap gap-2">
@@ -108,7 +108,7 @@ const CERTIFICATE_STATES = { SUBMITTED: "Waiting for a check", VERIFIED: "Confir
 export function CertificateTable({ rows, showHospital, empty }: { rows: AccreditationView[]; showHospital?: boolean; empty: string }) {
   const when = useWhen();
   const columns: Column<AccreditationView>[] = [
-    { head: "Issuer", cell: (a) => <Stacked main={<span className="font-semibold text-navy-950">{a.body}</span>} sub={`Number ${a.certificateNumber}`} /> },
+    { head: "Issuer", cell: (a) => <Stacked main={<span className="font-semibold text-ink-950">{a.body}</span>} sub={`Number ${a.certificateNumber}`} /> },
     ...(showHospital ? [{ head: "Hospital", cell: (a: AccreditationView) => a.hospitalName }] : []),
     { head: "Valid", cell: (a) => `${when.date(a.validFrom)} to ${when.date(a.validUntil)}` },
     { head: "Status", cell: (a) => <Stacked main={<Status value={a.status} label={CERTIFICATE_STATES[a.status]} />} sub={a.verifiedAt && when.date(a.verifiedAt)} /> },

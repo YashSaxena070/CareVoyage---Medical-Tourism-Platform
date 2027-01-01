@@ -5,6 +5,7 @@ import com.carevoyage.analytics.dto.AnalyticsDtos.WorkDashboard;
 import com.carevoyage.analytics.dto.AnalyticsDtos.WorkItem;
 import com.carevoyage.common.persistence.Rows;
 import com.carevoyage.common.security.AuthUser;
+import com.carevoyage.patient.service.JourneyService;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -41,6 +42,7 @@ public class WorkDashboardServiceImpl implements WorkDashboardService {
         Map<String, Object> p = new HashMap<>();
         p.put("me", me.coordinatorId());
         p.put("user", me.id());
+        p.put("admin", me.isAdmin());
         String patients = me.isAdmin() ? "SELECT id FROM patient_profiles" : "SELECT patient_id FROM patient_assignments WHERE ended_at IS NULL AND coordinator_id = :me";
         List<Metric> metrics = List.of(
                 metric(p, "Patients in care", "Assigned to " + (me.isAdmin() ? "all coordinators" : "you"), "/coordinator/patients",
@@ -60,6 +62,14 @@ public class WorkDashboardServiceImpl implements WorkDashboardService {
                 FROM identity_verifications v JOIN names n ON n.id = v.patient_id WHERE v.status IN ('PENDING', 'UNDER_REVIEW')
                   AND (v.patient_id IN (SELECT * FROM mine) OR NOT EXISTS (SELECT 1 FROM patient_assignments a WHERE a.patient_id = v.patient_id AND a.ended_at IS NULL))
                 UNION ALL
+                SELECT 'DOCUMENT', 'Check new documents', n.full_name || ', ' || count(*) || CASE count(*) WHEN 1 THEN ' document' ELSE ' documents' END, '/coordinator/patients/' || d.patient_id || '?tab=documents',
+                       min(d.created_at), min(d.created_at) < now() - interval '2 days'
+                FROM medical_documents d JOIN names n ON n.id = d.patient_id WHERE d.review_status = 'PENDING' AND d.category <> 'IDENTITY' AND d.deleted_at IS NULL AND d.patient_id IN (SELECT * FROM mine)
+                GROUP BY n.full_name, d.patient_id
+                UNION ALL
+                SELECT 'JOURNEY', 'Move a journey on that takes longer than planned', n.full_name || ', ' || lower(replace(j.current_stage, '_', ' ')), '/coordinator/patients/' || j.patient_id, j.stage_since, false
+                FROM patient_journeys j JOIN names n ON n.id = j.patient_id WHERE %s AND j.patient_id IN (SELECT * FROM mine)
+                UNION ALL
                 SELECT 'INQUIRY', CASE i.status WHEN 'SUBMITTED' THEN 'Check a new inquiry' ELSE 'Forward an inquiry to the hospitals' END, n.full_name || ', ' || t.name,
                        '/coordinator/inquiries/' || i.id, i.updated_at, i.updated_at < now() - interval '2 days'
                 FROM treatment_inquiries i JOIN names n ON n.id = i.patient_id JOIN treatments t ON t.id = i.treatment_id
@@ -71,8 +81,8 @@ public class WorkDashboardServiceImpl implements WorkDashboardService {
                       UNION ALL SELECT patient_id, 'accommodation', created_at FROM accommodation_bookings WHERE status = 'REQUESTED' AND requested_by_patient AND partner_id IS NULL) b
                 JOIN names n ON n.id = b.patient_id WHERE b.patient_id IN (SELECT * FROM mine)
                 UNION ALL
-                SELECT 'TASK', t.title, COALESCE(n.full_name, 'General'), '/coordinator/tasks', t.due_at, t.due_at < now() OR t.priority = 'HIGH'
-                FROM tasks t LEFT JOIN names n ON n.id = t.patient_id WHERE t.status IN ('OPEN', 'IN_PROGRESS') AND t.assignee_id = :user AND t.due_at < now() + interval '1 day'
+                SELECT 'TASK', t.title, COALESCE(n.full_name, 'General') || COALESCE(', escalated: ' || t.escalation_reason, ''), '/coordinator/tasks', COALESCE(t.due_at, t.escalated_at), t.due_at < now() OR t.priority IN ('HIGH', 'URGENT')
+                FROM tasks t LEFT JOIN names n ON n.id = t.patient_id WHERE t.status IN ('OPEN', 'IN_PROGRESS') AND (t.assignee_id = :user AND t.due_at < now() + interval '1 day' OR :admin AND t.escalated_at IS NOT NULL)
                 UNION ALL
                 SELECT 'MESSAGE', 'Answer a message', n.full_name, '/coordinator/messages?patient=' || c.patient_id, min(m.created_at), min(m.created_at) < now() - interval '1 day'
                 FROM messages m JOIN conversations c ON c.id = m.conversation_id JOIN names n ON n.id = c.patient_id
@@ -87,7 +97,7 @@ public class WorkDashboardServiceImpl implements WorkDashboardService {
                 WHERE (i.status = 'DRAFT' OR i.status IN ('ISSUED', 'PARTIALLY_PAID') AND i.due_date < CURRENT_DATE) AND i.patient_id IN (SELECT * FROM mine)
                 UNION ALL
                 SELECT 'LEAD', 'Contact a website enquiry', l.full_name, '/coordinator/leads', l.created_at, l.created_at < now() - interval '1 day' FROM leads l WHERE l.status = 'NEW'
-                """.formatted(patients);
+                """.formatted(patients, JourneyService.LATE);
         return new WorkDashboard(metrics, items(p, items));
     }
 

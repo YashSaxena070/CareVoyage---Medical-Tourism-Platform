@@ -141,6 +141,7 @@ public class HospitalServiceImpl implements HospitalService {
         h.setBedCount(r.bedCount());
         h.setNearestAirport(r.nearestAirport());
         h.setAirportDistanceKm(r.airportDistanceKm());
+        h.setPosition(r.position());
         h.setFacilities(new ArrayList<>(r.facilities()));
         h.setLanguages(new ArrayList<>(r.languages()));
         h.setSpecialties(new LinkedHashSet<>(found));
@@ -245,7 +246,7 @@ public class HospitalServiceImpl implements HospitalService {
     @Transactional
     public ImageView addImage(UUID hospitalId, String filename, byte[] content, String caption, AuthUser actor) {
         require(hospitalId);
-        String type = inspector.inspect(filename, content);
+        String type = inspector.inspect(filename, content).contentType();
         if (!type.startsWith("image/")) {
             throw ApiException.badRequest("UNSUPPORTED_FILE", "Upload a JPG or PNG photo.");
         }
@@ -299,6 +300,6 @@ public class HospitalServiceImpl implements HospitalService {
                 Rows.integer(rs, "established_year"), Rows.integer(rs, "bed_count"), rs.getString("nearest_airport"), Rows.integer(rs, "airport_distance_km"),
                 Rows.strings(rs, "facilities"), Rows.strings(rs, "languages"), Rows.strings(rs, "specialty_slugs"), Rows.enumeration(rs, "status", ProfileStatus.class),
                 rs.getString("status_reason"), Rows.instant(rs, "verified_at"), rs.getBoolean("featured"), rs.getBoolean("is_demo"), rs.getInt("doctor_count"),
-                rs.getInt("package_count"), rs.getInt("staff_count"), Rows.instant(rs, "updated_at"), photos);
+                rs.getInt("package_count"), rs.getInt("staff_count"), Rows.instant(rs, "updated_at"), photos, Rows.position(rs));
     }
 }

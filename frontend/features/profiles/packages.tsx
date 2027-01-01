@@ -68,7 +68,7 @@ export function PackageDialog({ path, value: p, trigger }: { path: string; value
 export function PackageCard({ p, showHospital, children }: { p: PackageView; showHospital?: boolean; children?: ReactNode }) {
   const when = useWhen();
   return (
-    <article className="rounded-xl border border-line bg-white p-5 sm:p-6">
+    <article className="sheet rounded-3xl p-5 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
         <div className="min-w-0">
           <h3 className="text-lg font-semibold">{p.packageName}</h3>

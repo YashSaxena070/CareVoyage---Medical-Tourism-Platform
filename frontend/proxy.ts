@@ -59,7 +59,7 @@ function contentSecurityPolicy(nonce: string) {
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${development ? " 'unsafe-eval'" : ""}`,
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' blob: data:",
+    "img-src 'self' blob: data: https://tile.openstreetmap.org",
     "font-src 'self'",
     "connect-src 'self' https://api.razorpay.com https://lumberjack.razorpay.com",
     "frame-src 'self' blob: https://api.razorpay.com https://checkout.razorpay.com",
@@ -72,5 +72,5 @@ function contentSecurityPolicy(nonce: string) {
 }
 
 export const config = {
-  matcher: ["/((?!api/|_next/|.*\\.(?:svg|png|jpg|jpeg|webp|avif|ico|txt|xml|webmanifest|woff2)$).*)"],
+  matcher: ["/((?!api/|_next/|.*\\.(?:svg|png|jpg|jpeg|webp|avif|ico|txt|xml|webmanifest|woff2|organ)$).*)"],
 };

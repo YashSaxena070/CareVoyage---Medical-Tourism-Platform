@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { QueryProvider } from "@/components/query-provider";
+import { Toaster } from "@/components/ui/sonner";
 import { MessagesProvider } from "@/i18n/client";
 import { getAgency } from "@/lib/server/catalogue";
 import { getDictionary, getLocale, getRole } from "@/lib/server/request";
@@ -23,6 +24,7 @@ export async function WorkspaceLayout({ children }: { children: ReactNode }) {
           </Shell>
         </SessionProvider>
       </QueryProvider>
+      <Toaster />
     </MessagesProvider>
   );
 }

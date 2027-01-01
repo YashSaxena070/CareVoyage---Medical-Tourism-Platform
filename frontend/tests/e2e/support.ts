@@ -1,13 +1,18 @@
 import { createHmac } from "node:crypto";
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, type Page } from "@playwright/test";
 import axe from "axe-core";
 
 const ROOT = join(__dirname, "../..");
 
-/** All demo accounts share one password. It is written in one place only, the development settings of the backend. */
-export const DEMO_PASSWORD = process.env.DEMO_PASSWORD ?? /password: \$\{DEMO_PASSWORD:(.+)}/.exec(readFileSync(join(ROOT, "../backend/src/main/resources/application-dev.yml"), "utf8"))![1];
+const read = (path: string) => (existsSync(join(ROOT, path)) ? readFileSync(join(ROOT, path), "utf8") : "");
+
+/** All demo accounts share one password. The backend takes it from the same places: environment, .env, development settings. */
+export const DEMO_PASSWORD =
+  process.env.DEMO_PASSWORD ??
+  /^DEMO_PASSWORD=(.+)$/m.exec(read("../.env"))?.[1].trim() ??
+  /password: \$\{DEMO_PASSWORD:(.+)}/.exec(read("../backend/src/main/resources/application-dev.yml"))![1];
 
 /** Fills in the first step of the sign-in page. */
 export async function enterPassword(page: Page, email: string, password: string, next?: string) {
@@ -38,13 +43,13 @@ export function watch(page: Page) {
   return problems;
 }
 
-/** Checks the page against the WCAG rules that a program can test. */
-export async function accessibilityProblems(page: Page) {
+/** Checks the page, or one part of it, against the WCAG rules that a program can test. */
+export async function accessibilityProblems(page: Page, part = "html") {
   await page.evaluate(axe.source);
-  return page.evaluate(async () => {
-    const { violations } = await (window as unknown as { axe: typeof axe }).axe.run(document, { runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"], resultTypes: ["violations"] });
+  return page.evaluate(async (within) => {
+    const { violations } = await (window as unknown as { axe: typeof axe }).axe.run(document.querySelector(within)!, { runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"], resultTypes: ["violations"] });
     return violations.map((v) => `${v.id}: ${v.nodes.slice(0, 3).map((n) => `${n.target.join(" ")} ${n.failureSummary?.split("\n")[1]?.trim()}`).join(" | ")}`);
-  });
+  }, part);
 }
 
 /** How far the page is wider than the window. Zero on a page that fits a phone. */

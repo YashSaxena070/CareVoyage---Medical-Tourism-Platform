@@ -71,7 +71,7 @@ export function ChoiceField<T extends FieldValues>({ control, name, label, hint,
           {hint && <FieldDescription className="-mt-1 mb-2">{hint}</FieldDescription>}
           <RadioGroup value={field.value ?? ""} onValueChange={field.onChange} onBlur={field.onBlur} className={cn("gap-2", className)}>
             {options.map((o) => (
-              <label key={o.value} className="flex cursor-pointer items-start gap-3 rounded-lg border border-line px-4 py-3 text-sm leading-5 transition-colors hover:bg-mist has-data-checked:border-teal-600 has-data-checked:bg-teal-50">
+              <label key={o.value} className="flex cursor-pointer items-start gap-3 rounded-2xl border border-line px-4 py-3 text-sm leading-5 transition-colors hover:bg-mist has-data-checked:border-brand-600 has-data-checked:bg-brand-50">
                 <RadioGroupItem value={o.value} className="mt-0.5" />
                 <span>
                   <span className="font-medium">{o.label}</span>

@@ -44,7 +44,7 @@ public class AccommodationServiceImpl implements AccommodationService {
                         + " ORDER BY a.city, a.distance_km NULLS LAST, a.nightly_rate_inr LIMIT 200").params(filter.params())
                 .query((rs, n) -> new AccommodationView(Rows.uuid(rs, "id"), rs.getString("name"), Rows.enumeration(rs, "stay_type", StayType.class), rs.getString("city"), rs.getString("address"),
                         Rows.uuid(rs, "near_hospital_id"), rs.getString("hospital_name"), rs.getBigDecimal("distance_km"), rs.getBigDecimal("nightly_rate_inr"), rs.getInt("max_guests"),
-                        Rows.strings(rs, "amenities"), rs.getBoolean("wheelchair_accessible"), rs.getBoolean("active"), rs.getBoolean("is_demo"))).list();
+                        Rows.strings(rs, "amenities"), rs.getBoolean("wheelchair_accessible"), rs.getBoolean("active"), rs.getBoolean("is_demo"), Rows.position(rs))).list();
     }
 
     @Override
@@ -60,6 +60,7 @@ public class AccommodationServiceImpl implements AccommodationService {
         a.setAddress(r.address().trim());
         a.setNearHospitalId(r.nearHospitalId());
         a.setDistanceKm(r.distanceKm());
+        a.setPosition(r.position());
         a.setNightlyRateInr(r.nightlyRateInr());
         a.setMaxGuests(r.maxGuests());
         a.setAmenities(new ArrayList<>(r.amenities()));

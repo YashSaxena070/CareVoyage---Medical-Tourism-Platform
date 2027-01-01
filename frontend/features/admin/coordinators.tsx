@@ -68,7 +68,7 @@ export function Coordinators() {
             rows={coordinators}
             empty="No coordinators yet"
             columns={[
-              { head: "Coordinator", cell: (c) => <Stacked main={<span className="font-semibold text-navy-950">{c.fullName}</span>} sub={c.email} /> },
+              { head: "Coordinator", cell: (c) => <Stacked main={<span className="font-semibold text-ink-950">{c.fullName}</span>} sub={c.email} /> },
               { head: "Languages", cell: (c) => c.languages.map((l) => languageName(l)).join(", ") },
               { head: "Patients", cell: (c) => <Meter label={`Patients of ${c.fullName}`} value={c.activePatients} max={c.maxActivePatients} />, className: "min-w-44" },
               { head: "Open tasks", cell: (c) => <Stacked main={number(c.openTasks)} sub={c.overdueTasks > 0 && <span className="text-red-700">{number(c.overdueTasks)} overdue</span>} /> },

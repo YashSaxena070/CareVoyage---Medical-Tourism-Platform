@@ -51,7 +51,7 @@ export function Combobox({ id, options, known, onSearch, value, onChange, placeh
         disabled={disabled}
         {...aria}
         className={cn(
-          "flex h-10 w-full items-center justify-between gap-2 rounded-md border border-input bg-white px-3 text-start text-sm shadow-xs outline-none transition-[color,box-shadow] focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20",
+          "flex h-11 w-full items-center justify-between gap-2 rounded-xl border border-input bg-white px-4 text-start text-sm shadow-xs outline-none transition-[color,box-shadow] focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20",
           className,
         )}
       >
@@ -60,11 +60,11 @@ export function Combobox({ id, options, known, onSearch, value, onChange, placeh
       </PopoverTrigger>
       <PopoverContent align="start" className="w-(--radix-popover-trigger-width) min-w-64 gap-0 p-0">
         <Command loop shouldFilter={!onSearch} filter={(item, text, keywords) => (`${item} ${keywords?.join(" ") ?? ""}`.toLocaleLowerCase().includes(text.trim().toLocaleLowerCase()) ? 1 : 0)}>
-          <div className="flex items-center gap-2 border-b border-line px-3">
+          <div className="flex items-center gap-2.5 border-b border-line px-4">
             <SearchIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
             <Command.Input placeholder={search} onValueChange={onSearch} className="h-11 w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground" />
           </div>
-          <Command.List className="max-h-72 overflow-y-auto overscroll-contain p-1">
+          <Command.List className="max-h-72 overflow-y-auto overscroll-contain p-1.5">
             <Command.Empty className="px-3 py-6 text-center text-sm text-muted-foreground">{empty}</Command.Empty>
             {options.map((option) => (
               <Command.Item
@@ -76,9 +76,9 @@ export function Combobox({ id, options, known, onSearch, value, onChange, placeh
                   onChange(option.value);
                   setOpen(false);
                 }}
-                className="flex cursor-pointer items-center gap-2 rounded-sm px-2.5 py-2 text-sm outline-none data-[selected=true]:bg-accent"
+                className="flex cursor-pointer items-center gap-2 rounded-xl px-3 py-2.5 text-sm outline-none data-[selected=true]:bg-accent"
               >
-                <CheckIcon className={cn("size-4 shrink-0 text-teal-600", option.value !== value && "invisible")} aria-hidden="true" />
+                <CheckIcon className={cn("size-4 shrink-0 text-brand-600", option.value !== value && "invisible")} aria-hidden="true" />
                 <span className="min-w-0 flex-1 truncate">{option.label}</span>
                 {option.hint && <span className="shrink-0 text-xs text-muted-foreground">{option.hint}</span>}
               </Command.Item>

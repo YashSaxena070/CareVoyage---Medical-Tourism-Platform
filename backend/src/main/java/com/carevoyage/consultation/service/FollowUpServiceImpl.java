@@ -108,8 +108,8 @@ public class FollowUpServiceImpl implements FollowUpService {
         f.setInstructions(r.instructions().trim());
         f.setDueAt(r.dueAt());
         followUps.saveAndFlush(f);
-        if (patient.getJourneyStage() == JourneyStage.DISCHARGE) {
-            journey.advance(patient, JourneyStage.FOLLOW_UP, "First follow-up planned");
+        if (journey.stageOf(patientId) == JourneyStage.DISCHARGE) {
+            journey.advance(me, patient, JourneyStage.POST_TREATMENT_FOLLOWUP, "First follow-up planned");
         }
         audit.record(me, "FOLLOW_UP_CREATED", "follow_up", f.getId(), patientId, f.getTitle());
         notifications.notify(patient.getUser(), NotificationType.FOLLOW_UP_SCHEDULED, "/patient/follow-ups", f.getTitle());

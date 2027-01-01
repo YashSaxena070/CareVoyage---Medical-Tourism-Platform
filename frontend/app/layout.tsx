@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { EarlyInput } from "@/components/early-input";
 import { DirectionProvider } from "@/components/ui/direction";
-import { Toaster } from "@/components/ui/sonner";
 import { directionOf } from "@/i18n/config";
 import { EARLY_INPUT_SCRIPT } from "@/lib/early-input";
 import { getLocale, getNonce } from "@/lib/server/request";
@@ -16,7 +15,7 @@ export const metadata: Metadata = {
   formatDetection: { telephone: false },
 };
 
-export const viewport: Viewport = { themeColor: "#0b1f33" };
+export const viewport: Viewport = { themeColor: "#e4e7fb" };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const locale = await getLocale();
@@ -28,10 +27,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         <script nonce={await getNonce()} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: EARLY_INPUT_SCRIPT }} />
       </head>
       <body className="flex min-h-dvh flex-col">
-        <DirectionProvider dir={direction}>
-          {children}
-          <Toaster dir={direction} position="bottom-center" />
-        </DirectionProvider>
+        <DirectionProvider dir={direction}>{children}</DirectionProvider>
         <EarlyInput />
       </body>
     </html>

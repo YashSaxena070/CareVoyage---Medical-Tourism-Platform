@@ -7,7 +7,6 @@ import { Facts } from "@/components/site/section";
 import { Button } from "@/components/ui/button";
 import { DataTable, Stacked } from "@/components/workspace/data-table";
 import { DocumentList, UploadForm } from "@/components/workspace/documents";
-import { Journey } from "@/components/workspace/journey";
 import { Notice, PageHead, Panel, Section } from "@/components/workspace/page";
 import { useAccount } from "@/components/workspace/session";
 import { Empty, Loaded, PageSkeleton } from "@/components/workspace/state";
@@ -20,8 +19,8 @@ import { useNow } from "@/hooks/use-now";
 import { useWhen } from "@/hooks/use-when";
 import { useMessages } from "@/i18n/client";
 import { api } from "@/lib/api";
-import { date, inr, languageName, time, zoneName } from "@/lib/format";
-import { staffLabel } from "@/lib/labels";
+import { date, inr, languageName, number, time, zoneName } from "@/lib/format";
+import { staffLabel, staffOptions } from "@/lib/labels";
 import type {
   AgencyPatientDetail,
   AuditEntry,
@@ -35,26 +34,26 @@ import type {
   InvoiceView,
   NoteView,
   PageResponse,
-  PatientProfileView,
   PaymentView,
   QuotationView,
   RefundView,
   TaskView,
   VerificationRow,
 } from "@/types/api";
-import { assignSchema, noteSchema } from "@/validations/agency";
+import { assignSchema, contactSchema, noteSchema } from "@/validations/agency";
 import { Checklist } from "./checklist";
 import { ConsultationState } from "./consultations";
 import { ExtractionDialog } from "./extraction";
 import { InquiryState } from "./inquiries";
 import { useInvoiceColumns, usePaymentColumns, useRefundColumns } from "./invoices";
+import { JourneyHistory, JourneyPanel } from "./journey";
 import { PatientConversation } from "./messages";
-import { IdentityState, STAGES } from "./shared";
+import { IdentityState, ReviewButtons, STAGES } from "./shared";
 import { TaskDialog, TaskItem } from "./tasks";
 import { TravelPlan } from "./travel";
 
 const phoneLink = (phone: string) => (
-  <a href={`tel:${phone.replace(/[^+\d]/g, "")}`} className="font-medium text-teal-700 hover:underline">
+  <a href={`tel:${phone.replace(/[^+\d]/g, "")}`} className="font-medium text-brand-700 hover:underline">
     {phone}
   </a>
 );
@@ -92,18 +91,26 @@ function AssignDialog({ patientId, current }: { patientId: string; current: stri
 }
 
 /** Leads from the stage of the patient to the page where the agency acts on it. */
-function NextStep({ profile: p }: { profile: PatientProfileView }) {
+function NextStep({ patient: { profile: p, summary, journey } }: { patient: AgencyPatientDetail }) {
+  const { currentStage: stage, status } = journey.journey;
   const open = p.verificationStatus === "PENDING" || p.verificationStatus === "UNDER_REVIEW";
   const checks = useApi<PageResponse<VerificationRow>>(open ? "/agency/verifications" : null, { params: { q: p.patientNumber, size: 1 } });
   const check = checks.data?.items[0];
   return (
-    <section className="rounded-xl bg-teal-50 p-5 ring-1 ring-teal-700/15 ring-inset sm:p-6">
-      <Status value={p.journeyStage} tone="active" label={STAGES[p.journeyStage].title} />
-      <p className="mt-2 max-w-2xl leading-7">{STAGES[p.journeyStage].text}</p>
+    <section className="rounded-xl bg-brand-50 p-5 ring-1 ring-brand-700/15 ring-inset sm:p-6">
+      <Status value={stage} tone="active" label={STAGES[stage].title} />
+      <p className="mt-2 max-w-2xl leading-7">
+        {status === "ON_HOLD" ? "The journey is on hold. Continue it as soon as the reason is settled." : status === "CANCELLED" ? "The journey was cancelled." : STAGES[stage].text}
+      </p>
       <div className="mt-4 flex flex-wrap gap-2">
         {check && (
           <Button asChild>
             <Link href={`/coordinator/verifications/${check.id}`}>Check the identity</Link>
+          </Button>
+        )}
+        {summary.documentsToReview > 0 && (
+          <Button asChild variant={check ? "outline" : "default"}>
+            <Link href={`/coordinator/patients/${p.id}?tab=documents`}>Check the documents ({number(summary.documentsToReview)})</Link>
           </Button>
         )}
         <TaskDialog patient={{ id: p.id, name: p.fullName }} call trigger={<Button variant="outline">Plan a call</Button>} />
@@ -163,7 +170,8 @@ function Notes({ patientId }: { patientId: string }) {
   );
 }
 
-function Overview({ patient: { profile: p, summary, timeline, accountActive } }: { patient: AgencyPatientDetail }) {
+function Overview({ patient }: { patient: AgencyPatientDetail }) {
+  const { profile: p, summary, accountActive } = patient;
   const now = useNow();
   const tasks = useApi<PageResponse<TaskView>>("/agency/tasks", { params: { patientId: p.id, open: true, size: 50 } });
   return (
@@ -174,7 +182,7 @@ function Overview({ patient: { profile: p, summary, timeline, accountActive } }:
             The person cannot sign in at the moment.
           </Notice>
         )}
-        <NextStep profile={p} />
+        <NextStep patient={patient} />
         <Panel title="Open tasks" action={<TaskDialog patient={{ id: p.id, name: p.fullName }} trigger={<Button variant="outline">New task</Button>} />}>
           <Loaded query={tasks}>
             {({ items }) =>
@@ -197,7 +205,7 @@ function Overview({ patient: { profile: p, summary, timeline, accountActive } }:
           <Facts
             items={[
               ["Phone", phoneLink(p.phone)],
-              ["Email", <a key="email" href={`mailto:${p.email}`} className="font-medium break-all text-teal-700 hover:underline">{p.email}</a>],
+              ["Email", <a key="email" href={`mailto:${p.email}`} className="font-medium break-all text-brand-700 hover:underline">{p.email}</a>],
               ["Local time", now > 0 ? `${time(new Date(now).toISOString(), "en", p.timeZone)}, ${zoneName(p.timeZone)}` : zoneName(p.timeZone)],
               ["Language", languageName(p.preferredLanguage)],
               ["WhatsApp", p.whatsappOptIn ? "Allowed" : "Not allowed"],
@@ -211,9 +219,7 @@ function Overview({ patient: { profile: p, summary, timeline, accountActive } }:
         <Panel title="Emergency contact">
           <Facts items={[["Name", p.emergencyContactName], ["Relation", p.emergencyContactRelation], ["Phone", phoneLink(p.emergencyContactPhone)]]} />
         </Panel>
-        <Panel title="Journey">
-          <Journey stages={timeline} labels={STAGES} />
-        </Panel>
+        <JourneyPanel patientId={p.id} detail={patient.journey} />
       </div>
     </div>
   );
@@ -253,7 +259,7 @@ function Care({ id }: { id: string }) {
               rows={items}
               empty="No consultation yet"
               columns={[
-                { head: "Doctor", cell: (c) => <Stacked main={<span className="font-semibold text-navy-950">{c.doctorName}</span>} sub={c.hospitalName} /> },
+                { head: "Doctor", cell: (c) => <Stacked main={<span className="font-semibold text-ink-950">{c.doctorName}</span>} sub={c.hospitalName} /> },
                 { head: "Treatment", cell: (c) => c.treatmentName },
                 { head: "Time", cell: (c) => (c.scheduledStart ? when.dateTime(c.scheduledStart) : `${c.offeredSlots.length} times offered`) },
                 { head: "Language", cell: (c) => <Stacked main={languageName(c.language)} sub={c.interpreterRequired && "Interpreter needed"} /> },
@@ -309,16 +315,30 @@ function Documents({ id, aiConsent }: { id: string; aiConsent: boolean }) {
   return (
     <div className="space-y-6">
       {!aiConsent && <Notice title="The patient has not allowed AI help with documents">Documents can be opened, but the reading aid stays off. Patients change this in their privacy settings.</Notice>}
-      <Panel title="Documents" text="Every time a file is opened, this is recorded.">
-        <Loaded query={documents}>{(list) => <DocumentList documents={list} extra={(d) => readable(d) && <ExtractionDialog document={d} />} empty="No documents yet" />}</Loaded>
+      <Panel title="Documents" text="Check whether each file is readable, complete and of this patient. Hospitals only see accepted ones. Every time a file is opened, this is recorded.">
+        <Loaded query={documents}>
+          {(list) => (
+            <DocumentList
+              documents={list}
+              reviews
+              extra={(d) => (
+                <>
+                  <ReviewButtons document={d} />
+                  {readable(d) && <ExtractionDialog document={d} />}
+                </>
+              )}
+              empty="No documents yet"
+            />
+          )}
+        </Loaded>
       </Panel>
       {lists.data?.map((l) => (
         <Panel key={l.inquiryId} title={`Checklist for ${l.treatment}`} text={`${l.reference}. The list looks at kinds and dates only.`}>
           <Checklist items={l.items} />
         </Panel>
       ))}
-      <Panel title="Add a travel paper" text="For visa letters and similar papers that the agency prepares. Medical papers come from the patient or the hospital.">
-        <UploadForm path={path} types={["VISA_DOCUMENT"]} />
+      <Panel title="Add a paper of the agency" text="For tickets, visa letters and receipts. Medical papers come from the patient or the hospital.">
+        <UploadForm path={path} types={["TRAVEL_DOCUMENT", "VISA_DOCUMENT", "PAYMENT_RECEIPT"]} />
       </Panel>
     </div>
   );
@@ -354,6 +374,33 @@ function Payments({ id }: { id: string }) {
   );
 }
 
+function ContactDialog({ patientId }: { patientId: string }) {
+  const { errors, optional } = useMessages("common");
+  const when = useWhen();
+  return (
+    <FormDialog
+      wide
+      trigger={<Button variant="outline">Note a contact</Button>}
+      title="Note a contact"
+      text="For calls and messages outside the platform. Leave medical findings out."
+      schema={contactSchema(errors, when.timeZone)}
+      values={{ channel: "PHONE", fromPatient: "false", contactedAt: "", summary: "" }}
+      onSubmit={(v) => api.post<CommunicationEntry[]>(`/agency/patients/${patientId}/communications`, v)}
+      submit="Save"
+      done="The contact was noted"
+    >
+      {({ control }) => (
+        <div className="grid gap-5 sm:grid-cols-2">
+          <SelectField control={control} name="channel" label="Way" options={staffOptions(["PHONE", "VIDEO", "WHATSAPP", "EMAIL", "IN_PERSON"])} />
+          <SelectField control={control} name="fromPatient" label="Who got in touch?" options={[{ value: "false", label: "The agency" }, { value: "true", label: "The patient" }]} />
+          <TextField control={control} name="contactedAt" type="datetime-local" label={`When (${when.zone()})`} optional={optional} hint="Without an entry, the present time is used." />
+          <TextareaField control={control} name="summary" label="What was agreed?" className="sm:col-span-2" rows={4} maxLength={2000} />
+        </div>
+      )}
+    </FormDialog>
+  );
+}
+
 function History({ patient }: { patient: AgencyPatientDetail }) {
   const id = patient.profile.id;
   const when = useWhen();
@@ -361,7 +408,7 @@ function History({ patient }: { patient: AgencyPatientDetail }) {
   const activity = useApi<PageResponse<AuditEntry>>(`/agency/patients/${id}/activity`, { params: { size: 50 } });
   return (
     <div className="grid items-start gap-6 xl:grid-cols-2">
-      <Panel title="Contact with the patient" text="Messages, emails and calls, newest first">
+      <Panel title="Contact with the patient" text="Messages, emails and calls, newest first" action={<ContactDialog patientId={id} />}>
         <Loaded query={contacts}>
           {(entries) =>
             entries.length === 0 ? (
@@ -370,7 +417,7 @@ function History({ patient }: { patient: AgencyPatientDetail }) {
               <ul className="divide-y divide-line">
                 {entries.map((e, i) => (
                   <li key={i} className="py-3 first:pt-0 last:pb-0">
-                    <p className="text-sm font-medium text-navy-950">{e.title}</p>
+                    <p className="text-sm font-medium text-ink-950">{e.title}</p>
                     <p className="text-sm leading-6 text-slate">{[staffLabel(e.kind), e.status && staffLabel(e.status), when.dateTime(e.at), e.detail].filter(Boolean).join(" · ")}</p>
                   </li>
                 ))}
@@ -380,6 +427,7 @@ function History({ patient }: { patient: AgencyPatientDetail }) {
         </Loaded>
       </Panel>
       <div className="space-y-6">
+        <JourneyHistory history={patient.journey.history} />
         <Panel title="Coordinators">
           {patient.assignments.length === 0 ? (
             <p className="text-slate">Nobody was assigned yet.</p>
@@ -387,7 +435,7 @@ function History({ patient }: { patient: AgencyPatientDetail }) {
             <ul className="divide-y divide-line">
               {patient.assignments.map((a) => (
                 <li key={a.assignedAt} className="py-3 first:pt-0 last:pb-0">
-                  <p className="text-sm font-medium text-navy-950">{a.coordinatorName}</p>
+                  <p className="text-sm font-medium text-ink-950">{a.coordinatorName}</p>
                   <p className="text-sm leading-6 text-slate">
                     {[a.method === "AUTO" ? "Chosen automatically" : "Chosen by an administrator", `since ${when.date(a.assignedAt)}`, a.endedAt && `until ${when.date(a.endedAt)}`, a.reason].filter(Boolean).join(" · ")}
                   </p>
@@ -402,7 +450,7 @@ function History({ patient }: { patient: AgencyPatientDetail }) {
               <ul className="divide-y divide-line">
                 {items.map((a) => (
                   <li key={a.id} className="py-3 first:pt-0 last:pb-0">
-                    <p className="text-sm font-medium break-words text-navy-950">{staffLabel(a.action)}</p>
+                    <p className="text-sm font-medium break-words text-ink-950">{staffLabel(a.action)}</p>
                     <p className="text-sm leading-6 break-words text-slate">{[a.summary, a.actorName, when.dateTime(a.createdAt)].filter(Boolean).join(" · ")}</p>
                   </li>
                 ))}

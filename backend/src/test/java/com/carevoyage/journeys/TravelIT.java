@@ -3,6 +3,7 @@ package com.carevoyage.journeys;
 import com.carevoyage.support.Api;
 import com.carevoyage.support.ApiTest;
 import com.carevoyage.support.Story;
+import com.carevoyage.support.TestFiles;
 
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
@@ -67,7 +68,7 @@ class TravelIT extends ApiTest {
         story.coordinator().put(path, json("arrivalDate", departure, "departureDate", arrival, "companions", 1, "status", "CONFIRMED")).expect(400);
         story.coordinator().put(path, json("arrivalDate", arrival, "departureDate", departure, "destinationCity", "Kochi", "companions", 1, "status", "CONFIRMED", "note", "Aisle seat because of the knee.")).ok();
         assertThat(story.api().get("/patient/travel").text("/status")).isEqualTo("CONFIRMED");
-        assertThat(story.api().get("/patient/timeline").find("", "/state", "CURRENT").path("stage").asString()).isEqualTo("TRAVEL_PLANNING");
+        assertThat(story.api().get("/patient/journey").text("/currentStage")).isEqualTo("TRAVEL_PLANNING");
     }
 
     @Test
@@ -127,5 +128,23 @@ class TravelIT extends ApiTest {
                 "endsAt", landing, "fromPlace", "London", "toPlace", "Kochi", "amountInr", 61000)).expect(201);
         story.coordinator().post(path, json("type", "STAY", "status", "REQUESTED", "title", "A stay has its own form", "amountInr", 0)).expect(400);
         assertThat(story.api().get("/patient/travel").number("/confirmedTotalInr")).isEqualByComparingTo("61000");
+
+        // The ticket is a travel document of this patient and nothing else
+        String files = "/agency/patients/" + story.patientId() + "/documents?type=";
+        String ticket = story.coordinator().upload(files + "TRAVEL_DOCUMENT", "ticket.pdf", TestFiles.pdf()).expect(201).text("/id");
+        Map<String, Object> flight = json("type", "FLIGHT", "status", "CONFIRMED", "title", "Kochi to London", "providerName", "Example Air", "flightNumber", "ex 204", "confirmationCode", "XK4T9P", "startsAt", landing.plusSeconds(900_000),
+                "fromPlace", "Kochi (COK)", "toPlace", "London (LHR)", "amountInr", 0, "documentId", ticket);
+        story.coordinator().post(path, flight).expect(201);
+        JsonNode entry = story.api().get("/patient/travel").expect(200).find("/entries", "/title", "Kochi to London");
+        assertThat(entry.path("flightNumber").asString()).isEqualTo("EX 204");
+        assertThat(entry.path("documentId").asString()).isEqualTo(ticket);
+        story.api().get("/documents/" + ticket + "/download-url").expect(200);
+        story.coordinator().post(path, json("type", "VISA", "status", "CONFIRMED", "title", "Visa", "amountInr", 0, "documentId", story.reportId())).refused(400, "UNKNOWN_DOCUMENT");
+        Story other = journey.story("Other Passenger").verified();
+        other.coordinator().post("/agency/patients/" + other.patientId() + "/bookings", flight).refused(400, "UNKNOWN_DOCUMENT");
+
+        String stay = stay(story).path("id").asString();
+        Api.Reply room = story.coordinator().post("/agency/patients/" + story.patientId() + "/stays", json("accommodationId", stay, "status", "CONFIRMED", "checkIn", arrival, "checkOut", departure, "guests", 2, "attendant", true, "roomType", " Twin room, ground floor ")).expect(201);
+        assertThat(room.find("/entries", "/type", "STAY").path("roomType").asString()).isEqualTo("Twin room, ground floor");
     }
 }

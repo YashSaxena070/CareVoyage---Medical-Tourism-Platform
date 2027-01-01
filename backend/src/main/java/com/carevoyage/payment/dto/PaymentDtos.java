@@ -5,10 +5,8 @@ import com.carevoyage.payment.entity.InvoiceType;
 import com.carevoyage.payment.entity.PaymentProvider;
 import com.carevoyage.payment.entity.PaymentStatus;
 import com.carevoyage.payment.entity.RefundStatus;
-import com.carevoyage.pricing.dto.PricingDtos.RateView;
 import com.carevoyage.pricing.dto.PricingDtos;
-
-import org.jspecify.annotations.Nullable;
+import com.carevoyage.pricing.dto.PricingDtos.RateView;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMax;
@@ -23,6 +21,8 @@ import jakarta.validation.constraints.PastOrPresent;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
+import org.jspecify.annotations.Nullable;
+
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -52,11 +52,26 @@ public final class PaymentDtos {
                                  @DecimalMin("0") @DecimalMax("50") BigDecimal taxPercent, @NotEmpty @Size(max = 40) List<@NotNull @Valid InvoiceItemRequest> items) {
     }
 
-    public record PayRequest(@NotBlank @jakarta.validation.constraints.Pattern(regexp = PricingDtos.CURRENCIES, message = "Choose a supported currency") String currency) {
+    public record PayRequest(@NotBlank @jakarta.validation.constraints.Pattern(regexp = PricingDtos.CURRENCIES, message = "Choose a supported currency") String currency,
+                             PaymentProvider provider) {
     }
 
-    /** What the browser needs to open the gateway's own payment window. */
-    public record PaymentOrder(UUID paymentId, String reference, PaymentProvider provider, String orderId, @Nullable String publicKey, BigDecimal amountInr, String currency, BigDecimal amount,
+    /** The first provider is the recommended one. */
+    public record PaymentOption(String currency, List<PaymentProvider> providers) {
+    }
+
+    public record PaymentStep(Instant at, String action, String detail, @Nullable String actor) {
+    }
+
+    /** What an administrator needs to set a provider up. */
+    public record GatewayView(PaymentProvider provider, boolean connected, boolean testMode, boolean active, List<String> currencies, @Nullable String webhookUrl, @Nullable Instant lastEventAt) {
+    }
+
+    public record GatewayCheck(boolean working, String message) {
+    }
+
+    /** What the browser needs to open the payment window of the gateway, or its payment page if there is a checkoutUrl. */
+    public record PaymentOrder(UUID paymentId, String reference, PaymentProvider provider, String orderId, @Nullable String checkoutUrl, @Nullable String publicKey, BigDecimal amountInr, String currency, BigDecimal amount,
                                long amountMinor, RateView rate, String description) {
     }
 
@@ -66,7 +81,7 @@ public final class PaymentDtos {
     public record SandboxOutcome(boolean success) {
     }
 
-    public record PaymentView(UUID id, String reference, UUID invoiceId, String invoiceNumber, InvoiceType invoiceType, UUID patientId, String patientName, PaymentStatus status,
+    public record PaymentView(UUID id, String reference, UUID invoiceId, String invoiceNumber, InvoiceType invoiceType, UUID patientId, String patientName, String caseId, PaymentStatus status, boolean refundPending,
                               BigDecimal amountInr, BigDecimal refundedInr, String currency, @Nullable BigDecimal amount, @Nullable BigDecimal exchangeRate, @Nullable String exchangeRateProvider, PaymentProvider provider,
                               @Nullable String method, @Nullable String failureReason, @Nullable Instant paidAt, Instant createdAt) {
     }

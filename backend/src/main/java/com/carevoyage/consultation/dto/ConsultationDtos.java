@@ -6,8 +6,6 @@ import com.carevoyage.consultation.entity.ConsultationStatus;
 import com.carevoyage.consultation.entity.FollowUpStatus;
 import com.carevoyage.consultation.entity.SlotStatus;
 
-import org.jspecify.annotations.Nullable;
-
 import jakarta.validation.constraints.Future;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -15,6 +13,8 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import org.jspecify.annotations.Nullable;
+
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
@@ -51,6 +51,10 @@ public final class ConsultationDtos {
     }
 
     public record SelectSlotRequest(@NotNull UUID slotId) {
+    }
+
+    /** The reason stays on the platform. The patient only hears about the new time. */
+    public record RescheduleRequest(@NotNull UUID slotId, @NotBlank @Size(max = 400) String reason) {
     }
 
     public record JoinLink(String url, @Nullable Instant closesAt) {

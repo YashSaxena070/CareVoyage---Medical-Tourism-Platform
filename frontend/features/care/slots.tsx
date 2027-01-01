@@ -28,7 +28,7 @@ function byDay(slots: SlotView[], label: (value: string) => string) {
 /** The free times of a doctor as choices inside a form. */
 // The output type of the form does not matter here
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export function SlotChoices<T extends FieldValues>({ control, name, path, none }: { control: Control<T, any, any>; name: FieldPath<T>; path: string; none: ReactNode }) {
+export function SlotChoices<T extends FieldValues>({ control, name, path, none, single }: { control: Control<T, any, any>; name: FieldPath<T>; path: string; none: ReactNode; single?: boolean }) {
   const when = useWhen();
   const query = useApi<SlotView[]>(path);
   return (
@@ -44,15 +44,19 @@ export function SlotChoices<T extends FieldValues>({ control, name, path, none }
               const chosen = field.value as string[];
               return (
                 <fieldset>
-                  <legend className="mb-2 text-sm font-medium">Times ({when.zone(free[0].startsAt)})</legend>
-                  <div className="max-h-72 space-y-4 overflow-y-auto rounded-lg border border-line p-4">
+                  <legend className="mb-2 text-sm font-medium">{single ? "New time" : "Times"} ({when.zone(free[0].startsAt)})</legend>
+                  <div className="max-h-72 space-y-4 overflow-y-auto rounded-2xl border border-line p-4">
                     {byDay(free, when.longDate).map(([day, items]) => (
                       <div key={day}>
                         <p className="mb-2 text-sm text-slate">{day}</p>
                         <div className="flex flex-wrap gap-2">
                           {items.map((s) => (
-                            <label key={s.id} className="flex cursor-pointer items-center gap-2 rounded-md border border-line px-3 py-2 text-sm tabular-nums transition-colors hover:bg-mist has-data-checked:border-teal-600 has-data-checked:bg-teal-50">
-                              <Checkbox checked={chosen.includes(s.id)} onBlur={field.onBlur} onCheckedChange={(on) => field.onChange(on ? [...chosen, s.id] : chosen.filter((x) => x !== s.id))} />
+                            <label key={s.id} className="flex cursor-pointer items-center gap-2 rounded-md border border-line px-3 py-2 text-sm tabular-nums transition-colors hover:bg-mist has-data-checked:border-brand-600 has-data-checked:bg-brand-50">
+                              {single ? (
+                                <input type="radio" name={name} className="size-4 accent-brand-600" checked={chosen.includes(s.id)} onBlur={field.onBlur} onChange={() => field.onChange([s.id])} />
+                              ) : (
+                                <Checkbox checked={chosen.includes(s.id)} onBlur={field.onBlur} onCheckedChange={(on) => field.onChange(on ? [...chosen, s.id] : chosen.filter((x) => x !== s.id))} />
+                              )}
                               {when.time(s.startsAt)}
                             </label>
                           ))}
@@ -74,7 +78,7 @@ export function SlotChoices<T extends FieldValues>({ control, name, path, none }
 const SLOT = {
   AVAILABLE: "border-line bg-white",
   OFFERED: "border-amber-700/25 bg-amber-50",
-  BOOKED: "border-teal-700/25 bg-teal-50",
+  BOOKED: "border-brand-700/25 bg-brand-50",
   CANCELLED: "hidden",
 };
 const SLOT_TEXT = { AVAILABLE: "free", OFFERED: "offered", BOOKED: "booked", CANCELLED: "" };

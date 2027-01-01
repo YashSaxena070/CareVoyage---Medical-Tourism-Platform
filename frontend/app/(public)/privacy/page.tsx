@@ -39,7 +39,9 @@ export default async function PrivacyPage() {
         <li>Your coordinator and the administrators who supervise the service.</li>
         <li>A hospital and its doctors, but only after you agreed to share an inquiry with this hospital. When you withdraw your consent, access ends at once. A hospital must keep what it needs by law about care it already provided.</li>
         <li>Drivers, hotels and other travel partners. They receive a name, a phone number, times and practical needs. They never receive medical records.</li>
-        <li>Providers that work for us under contract: hosting, email and messages, video calls and payments.</li>
+        <li>Providers that work for us under contract: hosting, email and messages, video calls, payments and the language model of the assistant.</li>
+        <li>The payment provider, Razorpay or Stripe, when you pay online. You see its name before you enter your card details there.</li>
+        <li>OpenStreetMap, but only when you open a map. Its server then sees your IP address and the part of the map you look at, never your name.</li>
       </ul>
       <h2>Data in other countries</h2>
       <p>
@@ -48,7 +50,7 @@ export default async function PrivacyPage() {
       </p>
       <h2>Automated tools</h2>
       <p>
-        The assistant on this website answers general questions. Please do not write health details there. Inside your account, a tool can read your documents and suggest what they contain. It runs only if you switch it on, and
+        The assistant on this website answers general questions. An external language model can help with the answer. Names, contact details and identity numbers that our software recognises in your question are removed first. Please do not write health details there. Inside your account, a tool can read your documents and suggest what they contain. It runs only if you switch it on, and
         you can switch it off again. People check the results. No automated tool makes a medical decision or a decision about you.
       </p>
       <h2>How long we keep it</h2>

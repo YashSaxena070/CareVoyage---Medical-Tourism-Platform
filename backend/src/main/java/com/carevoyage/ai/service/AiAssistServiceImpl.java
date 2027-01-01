@@ -1,6 +1,7 @@
 package com.carevoyage.ai.service;
 
 import com.carevoyage.ai.client.AiClient;
+import com.carevoyage.ai.dto.AiDtos;
 import com.carevoyage.ai.dto.AiDtos.AssistantAnswer;
 import com.carevoyage.ai.dto.AiDtos.AssistantRequest;
 import com.carevoyage.ai.dto.AiDtos.ChecklistItem;
@@ -15,7 +16,6 @@ import com.carevoyage.ai.dto.AiDtos.DraftView;
 import com.carevoyage.ai.dto.AiDtos.ExtractionResult;
 import com.carevoyage.ai.dto.AiDtos.ExtractionView;
 import com.carevoyage.ai.dto.AiDtos.InquiryChecklist;
-import com.carevoyage.ai.dto.AiDtos;
 import com.carevoyage.ai.entity.DocumentExtraction;
 import com.carevoyage.ai.entity.ExtractionStatus;
 import com.carevoyage.ai.repository.DocumentExtractionRepository;
@@ -85,7 +85,7 @@ public class AiAssistServiceImpl implements AiAssistService {
 
     @Override
     public AssistantAnswer ask(AssistantRequest request) {
-        List<AiClient.Knowledge> knowledge = new ArrayList<>(jdbc.sql("SELECT question, answer FROM faqs ORDER BY sort_order")
+        List<AiClient.Knowledge> knowledge = new ArrayList<>(jdbc.sql("SELECT question, answer FROM faqs WHERE published ORDER BY sort_order")
                 .query((rs, n) -> new AiClient.Knowledge(rs.getString("question"), rs.getString("answer"), "/faq")).list());
         knowledge.addAll(jdbc.sql("""
                         SELECT t.slug, t.name, t.summary, s.name AS specialty, t.india_stay_min_days, t.india_stay_max_days FROM treatments t JOIN specialties s ON s.id = t.specialty_id
@@ -204,7 +204,7 @@ public class AiAssistServiceImpl implements AiAssistService {
         return open.stream().map(i -> {
             List<ChecklistItem> items = jdbc.sql("""
                             SELECT r.label, r.document_type, r.max_age_days, (SELECT max(COALESCE(d.report_date, d.created_at::date)) FROM medical_documents d
-                                WHERE d.patient_id = :patient AND d.document_type = r.document_type AND d.deleted_at IS NULL) AS newest
+                                WHERE d.patient_id = :patient AND d.document_type = r.document_type AND d.deleted_at IS NULL AND d.review_status <> 'REJECTED') AS newest
                             FROM document_requirements r WHERE r.specialty_id IS NULL OR r.specialty_id = :specialty ORDER BY r.sort_order""")
                     .param("patient", patientId).param("specialty", i.specialtyId()).query((rs, n) -> {
                         LocalDate newest = Rows.date(rs, "newest");

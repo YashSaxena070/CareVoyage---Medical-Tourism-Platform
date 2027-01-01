@@ -41,8 +41,8 @@ export async function SiteHeader() {
       >
         {t.skip}
       </a>
-      <div className="no-print bg-navy-950 text-[0.8125rem] text-white/85">
-        <div className="page-width flex min-h-10 flex-wrap items-center justify-between gap-x-6 gap-y-1 py-1">
+      <div className="no-print text-[0.8125rem] text-ink-800">
+        <div className="page-width flex min-h-9 flex-wrap items-center justify-between gap-x-6">
           <p className="py-1 leading-snug">{agency.demo ? t.demoBanner : t.footer.emergency}</p>
           <div className="-mx-2 flex items-center">
             <VisitorMenu key={visitor.country + visitor.currency} countries={countries.map(({ code, currency }) => ({ code, currency }))} currencies={CURRENCIES} {...visitor} />
@@ -50,9 +50,9 @@ export async function SiteHeader() {
           </div>
         </div>
       </div>
-      <header className="no-print sticky top-0 z-40 border-b border-line bg-white/95 backdrop-blur-sm">
-        <div className="page-width flex h-18 items-center justify-between gap-6">
-          <SiteLink href="/" aria-label="CareVoyage" className="rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
+      <header className="no-print pointer-events-none sticky top-0 z-40 px-5 pt-3">
+        <div className="site-bar pointer-events-auto mx-auto flex h-14 w-full max-w-[82rem] items-center justify-between gap-4 rounded-full ps-5 pe-2">
+          <SiteLink href="/" aria-label="CareVoyage" className="rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
             <Logo />
           </SiteLink>
           <NavLinks items={main} label={t.nav.main} />

@@ -10,10 +10,12 @@ import com.carevoyage.coordinator.dto.CoordinatorDtos.AssignRequest;
 import com.carevoyage.coordinator.dto.CoordinatorDtos.AvailabilityRequest;
 import com.carevoyage.coordinator.dto.CoordinatorDtos.AvailabilityView;
 import com.carevoyage.coordinator.dto.CoordinatorDtos.CommunicationEntry;
+import com.carevoyage.coordinator.dto.CoordinatorDtos.ContactRequest;
 import com.carevoyage.coordinator.dto.CoordinatorDtos.ConversationView;
 import com.carevoyage.coordinator.dto.CoordinatorDtos.CoordinatorCard;
 import com.carevoyage.coordinator.dto.CoordinatorDtos.CoordinatorUpdate;
 import com.carevoyage.coordinator.dto.CoordinatorDtos.CoordinatorView;
+import com.carevoyage.coordinator.dto.CoordinatorDtos.EscalationRequest;
 import com.carevoyage.coordinator.dto.CoordinatorDtos.MessageRequest;
 import com.carevoyage.coordinator.dto.CoordinatorDtos.MessageView;
 import com.carevoyage.coordinator.dto.CoordinatorDtos.NoteRequest;
@@ -27,9 +29,14 @@ import com.carevoyage.coordinator.service.AssignmentService;
 import com.carevoyage.coordinator.service.MessageService;
 import com.carevoyage.coordinator.service.PatientCareService;
 import com.carevoyage.coordinator.service.TaskService;
+import com.carevoyage.patient.dto.JourneyDtos.JourneyDetail;
+import com.carevoyage.patient.dto.JourneyDtos.JourneyUpdate;
 import com.carevoyage.patient.entity.JourneyStage;
+import com.carevoyage.patient.entity.JourneyStatus;
+import com.carevoyage.patient.service.JourneyService;
 import com.carevoyage.verification.entity.VerificationStatus;
 
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -43,7 +50,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-import jakarta.validation.Valid;
 import java.util.List;
 import java.util.UUID;
 
@@ -56,14 +62,16 @@ public class CoordinatorController {
     private final AssignmentService assignments;
     private final TaskService tasks;
     private final MessageService messages;
+    private final JourneyService journeys;
 
     @GetMapping("/agency/patients")
     @PreAuthorize("hasAuthority('patient.read')")
     PageResponse<AgencyPatientRow> patients(@RequestParam(required = false) String q, @RequestParam(required = false) VerificationStatus verification,
-                                            @RequestParam(required = false) JourneyStage stage, @RequestParam(required = false) String country,
+                                            @RequestParam(required = false) JourneyStage stage, @RequestParam(required = false) JourneyStatus status,
+                                            @RequestParam(required = false) String country,
                                             @RequestParam(defaultValue = "false") boolean unassigned, @RequestParam(defaultValue = "0") int page,
                                             @RequestParam(defaultValue = "20") int size, @Me AuthUser me) {
-        return patients.search(me, q, verification, stage, country, unassigned, page, size);
+        return patients.search(me, q, verification, stage, status, country, unassigned, page, size);
     }
 
     @GetMapping("/agency/patients/{id}")
@@ -72,10 +80,30 @@ public class CoordinatorController {
         return patients.detail(me, id);
     }
 
+    @GetMapping("/agency/patients/{id}/journey")
+    @PreAuthorize("hasAuthority('patient.read')")
+    JourneyDetail journey(@PathVariable UUID id, @Me AuthUser me) {
+        return journeys.detail(me, id);
+    }
+
+    /** The agency moves administrative steps only. Doctors and hospitals move the clinical ones with their work on the case. */
+    @PutMapping("/agency/patients/{id}/journey")
+    @PreAuthorize("hasAuthority('task.manage')")
+    JourneyDetail updateJourney(@PathVariable UUID id, @Valid @RequestBody JourneyUpdate request, @Me AuthUser me) {
+        return journeys.update(me, id, request);
+    }
+
     @GetMapping("/agency/patients/{id}/communications")
     @PreAuthorize("hasAuthority('patient.read')")
     List<CommunicationEntry> communications(@PathVariable UUID id, @Me AuthUser me) {
         return patients.communications(me, id);
+    }
+
+    @PostMapping("/agency/patients/{id}/communications")
+    @PreAuthorize("hasAuthority('task.manage')")
+    @ResponseStatus(HttpStatus.CREATED)
+    List<CommunicationEntry> logContact(@PathVariable UUID id, @Valid @RequestBody ContactRequest request, @Me AuthUser me) {
+        return patients.logContact(me, id, request);
     }
 
     @GetMapping("/agency/patients/{id}/activity")
@@ -160,6 +188,12 @@ public class CoordinatorController {
     @PreAuthorize("hasAuthority('task.manage')")
     TaskView taskStatus(@PathVariable UUID id, @Valid @RequestBody TaskStatusRequest request, @Me AuthUser me) {
         return tasks.changeStatus(me, id, request.status());
+    }
+
+    @PostMapping("/agency/tasks/{id}/escalate")
+    @PreAuthorize("hasAuthority('task.manage')")
+    TaskView escalateTask(@PathVariable UUID id, @Valid @RequestBody EscalationRequest request, @Me AuthUser me) {
+        return tasks.escalate(me, id, request.reason());
     }
 
     @GetMapping("/agency/team")

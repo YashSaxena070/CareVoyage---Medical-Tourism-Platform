@@ -25,11 +25,12 @@ flowchart LR
     S3[(Private S3 bucket<br/>encrypted)]
     subgraph Providers["External providers"]
         FX[Exchange-rate API]
-        PAY[Razorpay]
-        MAIL[SMTP]
+        PAY[Razorpay and Stripe]
+        MAIL[Resend or SMTP]
         WA[WhatsApp Cloud API]
         VID[Your video server]
         LLM[LLM API]
+        OSM[OpenStreetMap]
     end
     B -- "https" --> P
     P -- "pages" --> FE
@@ -39,8 +40,10 @@ flowchart LR
     BE -- "internal token" --> AI
     AI -- "redacted text, only with the patient's consent" --> LLM
     BE --> FX & PAY & MAIL & WA & VID
+    BE -- "position of a hospital: hotels nearby" --> OSM
     PAY -- "signed webhooks" --> P
     B -. "signed address, valid 2 minutes" .-> S3
+    B -. "map pictures, only after a click" .-> OSM
 ```
 
 On a developer's computer without Docker there is no Caddy. The Next.js server then forwards `/api/v1` to the backend.
@@ -56,10 +59,12 @@ In both cases the browser only ever talks to one origin.
 | Access token in memory, refresh token in an httpOnly cookie | A script injection cannot read a long-lived credential from storage. | A page reload costs one refresh call. |
 | INR as the only stored money currency | Hospital quotations and settlement are in INR; one source of truth. | Every display conversion must carry its rate, provider and timestamp. |
 | Notifications through a database outbox | A notification is saved in the same transaction as the event that caused it, then sent with retries. One-time codes overtake everything else that waits. | Delivery is a few seconds later. |
-| Provider interfaces (payment, video, storage, exchange rates, WhatsApp, malware) | Each integration can be swapped by configuration. | A thin layer of indirection. |
+| Provider interfaces (payment, email, video, storage, exchange rates, WhatsApp, malware) | Each integration can be swapped by configuration. | A thin layer of indirection. |
+| Two payment gateways behind one interface | Razorpay is the rule for INR, Stripe can take foreign currencies. If the preferred one does not answer, the other one steps in. Invoices, refunds and reports know only payments. | Two accounts and two sets of rules. Each payment names its gateway. |
+| One journey per patient with its own case number | The step follows from what really happened (a quotation arrived, the hospital admitted the patient), and every change is kept. | People can only correct what is theirs, see [04-roles-and-permissions.md](04-roles-and-permissions.md). |
 | JPA for writes, plain SQL for lists | Rules live in entities and services; lists need one fast query over several tables. | Read-only SQL may join tables of other modules. |
 | Caddy as proxy | Certificates renew by themselves, HTTP/3, a configuration of one page. | Less known than nginx. |
-| SeaweedFS as S3 replacement for development | MinIO no longer publishes free images. | Production uses a real S3 service, never this container. |
+| SeaweedFS as S3 replacement for development | MinIO no longer publishes free images. | Production uses a real S3 service, or your own MinIO server with `S3_ENDPOINT` and `S3_PATH_STYLE=true`, never this container. |
 
 ## 1.3 Request path for a protected call
 
@@ -105,7 +110,9 @@ but nothing depends on that.
 * No component produces a diagnosis, a treatment recommendation or an eligibility decision.
 * `treatment_assessments` can only be written by the `DOCTOR` who ran the consultation.
 * Identity verification (agency) and medical eligibility (doctor) are different tables, statuses and screens.
-* Agency staff see which documents are missing, not the doctor's clinical text.
+* Agency staff see which documents are missing, not the doctor's clinical text. They check whether a document is readable, complete and of the right kind, never what it means.
+* Consultation, admission, treatment and discharge are steps of a journey that only the doctor and the hospital can report.
+* Text that was read from a scan (Tesseract) is a reading aid for the agency. It is stored with the document and never turned into a finding.
 * AI output carries a flag and the label "informational only", and is never copied into an assessment.
 
 ## 1.6 Environments
@@ -116,8 +123,9 @@ but nothing depends on that.
 | Cache, limits, second factor | Redis, or memory | Memory, one suite with Redis | Redis (required) |
 | Object storage | SeaweedFS container, or an encrypted local folder | Encrypted temporary folder | Private S3 bucket (required) |
 | Malware scan | Signature check, ClamAV optional | Signature check | ClamAV (required, fails closed) |
-| Payments | Sandbox gateway | Sandbox gateway | Razorpay (sandbox refused at start) |
-| Email | Mailpit, or only shown in `/dev/outbox` | Recorded | SMTP (required) |
+| Payments | Sandbox gateway, or the test modes of Razorpay and Stripe | Sandbox gateway and stand-ins for both | Razorpay, optionally Stripe (sandbox refused at start) |
+| Email | Mailpit, only shown in `/dev/outbox`, or Resend | Recorded | Resend or SMTP (one of them required) |
+| Video | Public Jitsi server, rooms with secret names | The same | Your own Jitsi server with signed access (required) |
 | Demo data | Loaded, labelled as fictional | Loaded | Never loaded |
 | Second factor for staff | Optional | Optional | Enforced |
 

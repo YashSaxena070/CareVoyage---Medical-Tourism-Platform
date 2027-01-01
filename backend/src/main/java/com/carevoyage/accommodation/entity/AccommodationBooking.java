@@ -3,13 +3,13 @@ package com.carevoyage.accommodation.entity;
 import com.carevoyage.common.entity.BaseEntity;
 import com.carevoyage.travel.entity.BookingStatus;
 
-import lombok.Getter;
-import lombok.Setter;
-
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
+import lombok.Getter;
+import lombok.Setter;
+
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.UUID;
@@ -32,6 +32,7 @@ public class AccommodationBooking extends BaseEntity {
     private BigDecimal nightlyRateInr;
     private BigDecimal amountInr;
     private String confirmationCode;
+    private String roomType;
     private UUID partnerId;
     private boolean requestedByPatient;
 }

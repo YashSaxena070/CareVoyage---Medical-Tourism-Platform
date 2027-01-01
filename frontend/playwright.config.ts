@@ -20,6 +20,8 @@ export default defineConfig({
     channel: process.env.E2E_BROWSER || undefined,
     locale: "en-GB",
     timezoneId: "Europe/London",
+    // Texts that fly in would only make these tests slower. The motion has its own tests in motion.spec.ts
+    reducedMotion: "reduce",
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
   },

@@ -107,8 +107,8 @@ public class CaseServiceImpl implements CaseService {
             }
             LocalDate born = Rows.date(rs, "date_of_birth");
             return new CaseDetail(row, readable ? rs.getString("patient_number") : null, readable ? Period.between(born, LocalDate.now(clock)).getYears() : null,
-                    readable ? i.getMedicalHistory() : null, readable ? documents.ofInquiry(i.getId()) : List.of(), c.getRespondedAt(), c.getDeclineReason(),
-                    c.getAdmittedAt(), c.getDischargedAt());
+                    readable ? i.getMedicalHistory() : null, readable ? documents.ofInquiry(i.getId(), true) : List.of(), c.getRespondedAt(), c.getDeclineReason(),
+                    c.getAdmittedAt(), c.getTreatmentStartedAt(), c.getDischargedAt());
         }).single();
     }
 
@@ -160,9 +160,25 @@ public class CaseServiceImpl implements CaseService {
         States.require(c.getStatus(), CaseStatus.SELECTED);
         c.setAdmittedAt(clock.instant());
         progress(c, CaseStatus.ADMITTED, InquiryStatus.IN_TREATMENT);
-        journey.advance(patient(patientId(c)), JourneyStage.TREATMENT, "Admitted to " + hospitalName(c));
+        journey.advance(me, patient(patientId(c)), JourneyStage.HOSPITAL_ADMISSION, "Admitted to " + hospitalName(c));
         audit.record(me, "PATIENT_ADMITTED", "inquiry_hospital", caseId, patientId(c), reference(c));
         answerAgency(c, "The patient was admitted.");
+        return detail(me, caseId);
+    }
+
+    @Override
+    @Transactional
+    public CaseDetail startTreatment(AuthUser me, UUID caseId) {
+        InquiryHospital c = requireActive(me, caseId);
+        States.require(c.getStatus(), CaseStatus.ADMITTED);
+        if (c.getTreatmentStartedAt() != null) {
+            throw ApiException.conflict("TREATMENT_STARTED", "The start of the treatment is already recorded.");
+        }
+        c.setTreatmentStartedAt(clock.instant());
+        cases.saveAndFlush(c);
+        journey.advance(me, patient(patientId(c)), JourneyStage.TREATMENT, "Treatment started at " + hospitalName(c));
+        audit.record(me, "TREATMENT_STARTED", "inquiry_hospital", caseId, patientId(c), reference(c));
+        answerAgency(c, "The treatment has started.");
         return detail(me, caseId);
     }
 
@@ -180,7 +196,7 @@ public class CaseServiceImpl implements CaseService {
         c.setDischargedAt(clock.instant());
         progress(c, CaseStatus.DISCHARGED, InquiryStatus.COMPLETED);
         PatientProfile patient = patient(patientId(c));
-        journey.advance(patient, JourneyStage.DISCHARGE, "Discharged from " + hospitalName(c));
+        journey.advance(me, patient, JourneyStage.DISCHARGE, "Discharged from " + hospitalName(c));
         audit.record(me, "PATIENT_DISCHARGED", "inquiry_hospital", caseId, patient.getId(), reference(c));
         notifications.notify(patient.getUser(), NotificationType.DISCHARGE_READY, "/patient/documents", hospitalName(c));
         answerAgency(c, "The patient was discharged.");
@@ -191,8 +207,8 @@ public class CaseServiceImpl implements CaseService {
     @Transactional
     public DocumentView addDocument(AuthUser me, UUID caseId, DocumentType type, LocalDate reportDate, String filename, byte[] content) {
         InquiryHospital c = requireActive(me, caseId);
-        if (type != DocumentType.DISCHARGE_SUMMARY && type != DocumentType.TREATMENT_RECORD) {
-            throw ApiException.badRequest("TYPE_NOT_ALLOWED", "Upload a discharge summary or a treatment record.");
+        if (type != DocumentType.DISCHARGE_SUMMARY && type != DocumentType.TREATMENT_RECORD && type != DocumentType.FOLLOW_UP_DOCUMENT) {
+            throw ApiException.badRequest("TYPE_NOT_ALLOWED", "Upload a discharge summary, a treatment record or a follow-up document.");
         }
         States.require(c.getStatus(), CaseStatus.ADMITTED, CaseStatus.DISCHARGED);
         DocumentView view = documents.upload(me, patientId(c), type, reportDate, filename, content);

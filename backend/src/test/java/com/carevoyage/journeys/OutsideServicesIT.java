@@ -1,21 +1,15 @@
 package com.carevoyage.journeys;
 
 import com.carevoyage.common.crypto.Hashing;
-import com.carevoyage.payment.service.PaymentReconciliationJob;
 import com.carevoyage.support.Api;
-import com.carevoyage.support.ApiTest;
 import com.carevoyage.support.Journey;
 import com.carevoyage.support.OutsideWorld.Answer;
 import com.carevoyage.support.OutsideWorld.Call;
-import com.carevoyage.support.OutsideWorld;
 import com.carevoyage.support.Person;
 import com.carevoyage.support.Story;
 import com.carevoyage.support.TestFiles;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -25,38 +19,12 @@ import java.time.Duration;
 import java.util.Base64;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Function;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 /** The adapters to other companies: payments, WhatsApp, exchange rates, AI service and virus scanner. */
-class OutsideServicesIT extends ApiTest {
-    private static final OutsideWorld WORLD = OutsideWorld.start();
-    private static final String WEBHOOK_SECRET = "gateway-webhook-secret-for-tests";
-    private static final AtomicInteger NUMBER = new AtomicInteger();
-
-    @Autowired
-    PaymentReconciliationJob reconciliation;
-
-    @DynamicPropertySource
-    static void outside(DynamicPropertyRegistry registry) {
-        Map.of("payments.provider", "razorpay", "payments.razorpay-key-id", "rzp_test_key", "payments.razorpay-key-secret", "rzp-secret-for-tests", "payments.razorpay-base-url", WORLD.url(),
-                "payments.webhook-secret", WEBHOOK_SECRET, "exchange-rates.url", WORLD.url() + "/rates", "ai.enabled", "true", "ai.base-url", WORLD.url() + "/ai", "ai.internal-token", "internal-token-for-tests")
-                .forEach((key, value) -> registry.add("carevoyage." + key, () -> value));
-        Map.of("whatsapp.enabled", "true", "whatsapp.base-url", WORLD.url() + "/whatsapp", "whatsapp.phone-number-id", "100", "whatsapp.access-token", "wa-token", "whatsapp.app-secret", "wa-secret", "whatsapp.verify-token", "wa-verify",
-                "malware.provider", "clamav", "malware.port", String.valueOf(WORLD.scannerPort())).forEach((key, value) -> registry.add("carevoyage." + key, () -> value));
-        WORLD.answer("/v1/orders", call -> new Answer(200, "{\"id\":\"order_T" + NUMBER.incrementAndGet() + "\"}"));
-        WORLD.answer("/v1/payments/", call -> new Answer(200, "{\"id\":\"rfnd_T" + NUMBER.incrementAndGet() + "\",\"status\":\"pending\"}"));
-        WORLD.answer("/whatsapp/", call -> new Answer(200, "{\"messages\":[{\"id\":\"wamid.T" + NUMBER.incrementAndGet() + "\"}]}"));
-    }
-
-    private String issuedInvoice(Story story) {
-        String id = story.coordinator().get("/agency/invoices?patientId=" + story.patientId()).expect(200).text("/items/0/id");
-        story.coordinator().post("/agency/invoices/" + id + "/issue").ok();
-        return id;
-    }
-
+class OutsideServicesIT extends OutsideTest {
     private Api.Reply webhook(String kind, String event, Map<String, Object> entity) {
         byte[] body = JsonMapper.builder().build().writeValueAsBytes(Map.of("event", event, "payload", Map.of(kind, Map.of("entity", entity))));
         return journey.visitor().header("X-Razorpay-Signature", Hashing.hmacSha256Hex(WEBHOOK_SECRET, body)).header("X-Razorpay-Event-Id", "evt_" + NUMBER.incrementAndGet()).send("POST", "/webhooks/payments/razorpay", body, "application/json");
@@ -72,9 +40,11 @@ class OutsideServicesIT extends ApiTest {
         assertThat(sent.json().path("amount").asLong()).isEqualTo(order.at("/amountMinor").asLong());
         assertThat(sent.json().path("currency").asString()).isEqualTo("GBP");
         assertThat(sent.json().path("receipt").asString()).isEqualTo(order.text("/reference"));
+        assertThat(sent.json().path("payment").path("capture").asString()).as("nobody has to capture it by hand").isEqualTo("automatic");
         assertThat(sent.text()).as("no name, address or treatment for the payment company").doesNotContain("Gateway Person", story.patient().email(), "knee");
         assertThat(order.raw()).as("the secret stays on the server").doesNotContain("rzp-secret-for-tests");
         story.api().post("/patient/payments/" + order.text("/paymentId") + "/sandbox", Map.of("success", true)).expect(404);
+        assertThat(journey.staff("admin").get("/admin/integrations").expect(200).raw()).as("a test key takes no money").contains("Razorpay with a test key. No money moves");
 
         String payment = "pay_T" + NUMBER.incrementAndGet();
         assertThat(webhook("payment", "payment.captured", json("id", payment, "order_id", order.text("/orderId"), "amount", order.at("/amountMinor").asLong(), "currency", "GBP", "method", "upi")).expect(200).text("/result")).isEqualTo("captured");
@@ -114,6 +84,9 @@ class OutsideServicesIT extends ApiTest {
         WORLD.answer("/v1/orders", 500, "{\"error\":\"internal stack trace of the provider\"}");
         Api.Reply reply = story.api().post("/patient/invoices/" + invoice + "/pay", Map.of("currency", "GBP")).refused(502, "GATEWAY_UNAVAILABLE");
         assertThat(reply.raw()).doesNotContain("stack trace");
+        // The real answer to an order above the limit of the account. The patient must not be told to try again
+        WORLD.answer("/v1/orders", 400, "{\"error\":{\"code\":\"BAD_REQUEST_ERROR\",\"description\":\"Amount exceeds maximum amount allowed.\"}}");
+        story.api().post("/patient/invoices/" + invoice + "/pay", Map.of("currency", "GBP")).refused(409, "GATEWAY_REFUSED");
         WORLD.answer("/v1/orders", healthy);
         story.api().post("/patient/invoices/" + invoice + "/pay", Map.of("currency", "GBP")).expect(200);
     }
@@ -156,12 +129,24 @@ class OutsideServicesIT extends ApiTest {
         WORLD.answer("/whatsapp/", 500, "{}");
         try {
             Story story = journey.story(withWhatsApp("+44 7700 900777")).submitted();
-            for (int i = 0; i < 6; i++) {
+            for (int i = 0; i < 9; i++) {
                 journey.mails(story.patient().email());
                 jdbc.sql("UPDATE notifications SET next_attempt_at = now() WHERE status = 'QUEUED' AND recipient LIKE '%900777'").update();
             }
-            assertThat(count("SELECT count(*) FROM notifications WHERE recipient LIKE '%900777' AND status = 'FAILED' AND attempts = 5 AND error IS NOT NULL")).isPositive();
+            assertThat(count("SELECT count(*) FROM notifications WHERE recipient LIKE '%900777' AND status = 'FAILED' AND attempts = 8 AND error IS NOT NULL")).isPositive();
             assertThat(count("SELECT count(*) FROM notifications WHERE recipient LIKE '%900777' AND status <> 'FAILED'")).isZero();
+
+            // An administrator repeats it when the provider works again
+            WORLD.answer("/whatsapp/", 200, "{\"messages\":[{\"id\":\"wamid.again\"}]}");
+            Api admin = journey.staff("admin");
+            JsonNode failed = admin.get("/admin/notification-deliveries?status=FAILED&size=100").expect(200).find("/items", "/channel", "WHATSAPP");
+            assertThat(failed.path("repeatable").asBoolean()).isTrue();
+            String again = "/admin/notification-deliveries/" + failed.path("id").asString() + "/send-again";
+            story.coordinator().post(again).expect(403);
+            admin.post(again).ok();
+            journey.mails(story.patient().email());
+            assertThat(text("SELECT status FROM notifications WHERE id = ?::uuid", failed.path("id").asString())).isEqualTo("SENT");
+            admin.post(again).refused(409, "NOT_REPEATABLE");
         } finally {
             WORLD.answer("/whatsapp/", call -> new Answer(200, "{\"messages\":[{\"id\":\"wamid.T" + NUMBER.incrementAndGet() + "\"}]}"));
         }
@@ -235,10 +220,12 @@ class OutsideServicesIT extends ApiTest {
     @Test
     void theAssistantKnowsOnlyPublicTexts() {
         journey.story("Hidden From Assistant").submitted();
+        String draft = "Why do you need my passport?";
+        jdbc.sql("UPDATE faqs SET published = false WHERE question = :question").param("question", draft).update();
         WORLD.answer("/ai/v1/assistant", 200, "{\"answer\":\"Two to three weeks are common.\",\"links\":[],\"engine\":\"rules\"}");
         Api.Reply answer = journey.visitor().post("/ai/assistant", Map.of("messages", List.of(Map.of("role", "USER", "text", "How long do I stay in India for a new knee?")), "language", "en")).expect(200);
         assertThat(answer.text("/disclaimer")).isNotBlank();
-        assertThat(WORLD.calls("/ai/v1/assistant").getLast().text()).contains("How long do I stay").doesNotContain("Hidden From Assistant", Story.HISTORY);
+        assertThat(WORLD.calls("/ai/v1/assistant").getLast().text()).contains("How long do I stay", "How does CareVoyage work?").doesNotContain("Hidden From Assistant", Story.HISTORY, draft);
         WORLD.answer("/ai/v1/assistant", 500, "{}");
         journey.visitor().post("/ai/assistant", Map.of("messages", List.of(Map.of("role", "USER", "text", "Hello?")), "language", "en")).refused(503, "AI_UNAVAILABLE");
     }

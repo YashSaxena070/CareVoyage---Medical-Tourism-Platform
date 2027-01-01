@@ -59,7 +59,7 @@ class DataRightsIT extends ApiTest {
         assertThat(text("SELECT date_of_birth::text FROM patient_profiles WHERE id = ?", story.patientId())).as("only the year stays for the statistics").isEqualTo("1961-01-01");
         assertThat(count("SELECT count(*) FROM medical_documents WHERE patient_id = ? AND (deleted_at IS NULL OR original_filename <> 'erased')", story.patientId())).isZero();
         assertThat(count("SELECT count(*) FROM patient_consents WHERE patient_id = ? AND revoked_at IS NULL", story.patientId())).isZero();
-        assertThat(count("SELECT (SELECT count(*) FROM internal_notes WHERE patient_id = ?) + (SELECT count(*) FROM leads WHERE email = ?) + (SELECT count(*) FROM refresh_tokens WHERE user_id = ?::uuid)", story.patientId(), email, userId)).isZero();
+        assertThat(count("SELECT (SELECT count(*) FROM internal_notes n FULL JOIN patient_contacts c ON false WHERE ? IN (n.patient_id, c.patient_id)) + (SELECT count(*) FROM leads WHERE email = ?) + (SELECT count(*) FROM refresh_tokens WHERE user_id = ?::uuid)", story.patientId(), email, userId)).isZero();
         assertThat(text("SELECT status FROM treatment_inquiries WHERE id = ?", story.inquiryId())).isEqualTo("CLOSED");
         assertThat(admin.get("/agency/inquiries/" + story.inquiryId()).expect(200).raw()).doesNotContain(Story.HISTORY);
         assertThat(admin.get(agency + "/messages").expect(200).raw()).doesNotContain("secret");

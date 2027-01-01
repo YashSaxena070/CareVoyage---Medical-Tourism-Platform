@@ -1,10 +1,12 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import { ConfirmButton, FormDialog, ReasonDialog } from "@/components/form/action-form";
 import { SelectField, TextareaField, TextField } from "@/components/form/fields";
 import { Facts } from "@/components/site/section";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { ApiTable, DataTable, RowActions, Stacked, type Column } from "@/components/workspace/data-table";
 import { Notice, PageHead, Panel, Section } from "@/components/workspace/page";
 import { InvoiceSheet, PdfButton } from "@/components/workspace/sheets";
@@ -18,14 +20,14 @@ import { api } from "@/lib/api";
 import { inr, money } from "@/lib/format";
 import { staffLabel } from "@/lib/labels";
 import { dayIn } from "@/lib/time";
-import type { InvoiceStatus, InvoiceType, InvoiceView, PageResponse, PaymentStatus, PaymentView, RefundStatus, RefundView } from "@/types/api";
+import type { InvoiceStatus, InvoiceType, InvoiceView, PageResponse, PaymentStatus, PaymentStep, PaymentView, RefundStatus, RefundView } from "@/types/api";
 import { receivedSchema, refundSchema } from "@/validations/agency";
 import { INDIA } from "@/validations/common";
 
 const INVOICE: Record<InvoiceStatus, string> = { DRAFT: "Draft", ISSUED: "Waiting for payment", PARTIALLY_PAID: "Partly paid", PAID: "Paid", VOID: "Cancelled" };
 const PAYMENT: Record<PaymentStatus, string> = { CREATED: "Not finished", AUTHORIZED: "Being confirmed", CAPTURED: "Paid", FAILED: "Failed", PARTIALLY_REFUNDED: "Partly refunded", REFUNDED: "Refunded" };
 const REFUND: Record<RefundStatus, string> = { REQUESTED: "Waiting for approval", PROCESSING: "Being paid out", COMPLETED: "Refunded", REJECTED: "Rejected", FAILED: "Failed" };
-export const INVOICE_TYPES: InvoiceType[] = ["AGENCY_SERVICE", "HOSPITAL", "CONSULTATION", "TRAVEL"];
+export const INVOICE_TYPES: InvoiceType[] = ["AGENCY_SERVICE", "CONSULTATION", "TRAVEL", "ACCOMMODATION", "HOSPITAL", "OTHER"];
 
 const optionsOf = <K extends string>(labels: Record<K, string>) => (Object.keys(labels) as K[]).map((value) => ({ value, label: labels[value] }));
 export const InvoiceState = ({ i }: { i: InvoiceView }) => (i.overdue ? <Status value="OVERDUE" tone="bad" label="Overdue" /> : <Status value={i.status} label={INVOICE[i.status]} />);
@@ -44,7 +46,7 @@ export function useInvoiceColumns(withPatient = true): Column<InvoiceView>[] {
     { head: "Due", cell: (i) => when.date(i.dueDate), className: "whitespace-nowrap" },
     { head: "Status", cell: (i) => <InvoiceState i={i} /> },
     { head: "Still open", end: true, cell: (i) => (i.status === "DRAFT" || i.status === "VOID" ? "–" : inr(i.outstandingInr)) },
-    { head: "Total", end: true, cell: (i) => <span className="font-semibold text-navy-950">{inr(i.totalInr)}</span> },
+    { head: "Total", end: true, cell: (i) => <span className="font-semibold text-ink-950">{inr(i.totalInr)}</span> },
   ];
 }
 
@@ -76,6 +78,46 @@ function RefundDialog({ payment: p }: { payment: PaymentView }) {
   );
 }
 
+function Trail({ id }: { id: string }) {
+  const when = useWhen();
+  const query = useApi<PaymentStep[]>(`/agency/payments/${id}/trail`);
+  return (
+    <Loaded query={query}>
+      {(steps) => (
+        <ol className="divide-y divide-line">
+          {steps.map((s, i) => (
+            <li key={i} className="py-3 first:pt-0 last:pb-0">
+              <p className="text-sm font-medium text-ink-950">{staffLabel(s.action)}</p>
+              <p className="text-sm leading-6 break-words text-slate">{[s.detail, s.actor ?? "Automatic", when.dateTime(s.at)].filter(Boolean).join(" · ")}</p>
+            </li>
+          ))}
+        </ol>
+      )}
+    </Loaded>
+  );
+}
+
+/** Everything that happened to one payment: started, messages of the provider, refunds. */
+export function TrailDialog({ payment: p }: { payment: PaymentView }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button variant="ghost" size="sm" aria-label={`History of ${p.reference}`}>
+          History
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="max-h-[92dvh] overflow-y-auto sm:max-w-xl">
+        <DialogHeader className="pe-8">
+          <DialogTitle className="text-xl leading-snug">{p.reference}</DialogTitle>
+          <DialogDescription className="leading-6">Every step of this payment. Nobody can change this list.</DialogDescription>
+        </DialogHeader>
+        {open && <Trail id={p.id} />}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 export function usePaymentColumns(withPatient = true): Column<PaymentView>[] {
   const when = useWhen();
   return [
@@ -84,7 +126,7 @@ export function usePaymentColumns(withPatient = true): Column<PaymentView>[] {
     {
       head: "Invoice",
       cell: (p) => (
-        <Link href={`/coordinator/invoices/${p.invoiceId}`} className="font-medium text-teal-700 hover:underline">
+        <Link href={`/coordinator/invoices/${p.invoiceId}`} className="font-medium text-brand-700 hover:underline">
           {p.invoiceNumber}
         </Link>
       ),
@@ -97,12 +139,21 @@ export function usePaymentColumns(withPatient = true): Column<PaymentView>[] {
       end: true,
       cell: (p) => (
         <Stacked
-          main={<span className="font-semibold text-navy-950">{inr(p.amountInr)}</span>}
-          sub={[p.amount !== null && p.currency !== "INR" && `charged as ${money(p.amount, p.currency)}`, p.refundedInr > 0 && `${inr(p.refundedInr)} refunded`].filter(Boolean).join(", ")}
+          main={<span className="font-semibold text-ink-950">{inr(p.amountInr)}</span>}
+          sub={[p.amount !== null && p.currency !== "INR" && `charged as ${money(p.amount, p.currency)}`, p.refundedInr > 0 && `${inr(p.refundedInr)} refunded`, p.refundPending && "refund on its way"].filter(Boolean).join(", ")}
         />
       ),
     },
-    { head: "Action", end: true, cell: (p) => (p.status === "CAPTURED" || p.status === "PARTIALLY_REFUNDED" ? <RowActions><RefundDialog payment={p} /></RowActions> : "–") },
+    {
+      head: "Action",
+      end: true,
+      cell: (p) => (
+        <RowActions>
+          <TrailDialog payment={p} />
+          {(p.status === "CAPTURED" || p.status === "PARTIALLY_REFUNDED") && <RefundDialog payment={p} />}
+        </RowActions>
+      ),
+    },
   ];
 }
 
@@ -114,7 +165,7 @@ export function useRefundColumns(withPatient = true): Column<RefundView>[] {
     { head: "Reason", cell: (r) => <Stacked main={r.reason} sub={r.decisionNote && `Decision: ${r.decisionNote}`} /> },
     { head: "Asked by", cell: (r) => <Stacked main={r.requestedByName} sub={when.date(r.createdAt)} /> },
     { head: "Status", cell: (r) => <Stacked main={<RefundState status={r.status} />} sub={r.decidedByName} /> },
-    { head: "Amount", end: true, cell: (r) => <span className="font-semibold text-navy-950">{inr(r.amountInr)}</span> },
+    { head: "Amount", end: true, cell: (r) => <span className="font-semibold text-ink-950">{inr(r.amountInr)}</span> },
   ];
 }
 
@@ -253,7 +304,7 @@ export function AgencyInvoice({ id }: { id: string }) {
             </PageHead>
             <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
               <div className="min-w-0 space-y-6">
-                <section className="rounded-xl bg-teal-50 p-5 ring-1 ring-teal-700/15 ring-inset sm:p-6">
+                <section className="rounded-xl bg-brand-50 p-5 ring-1 ring-brand-700/15 ring-inset sm:p-6">
                   <InvoiceState i={i} />
                   <p className="mt-2 max-w-2xl leading-7">{next(i)}</p>
                   <div className="mt-4 flex flex-wrap gap-2 empty:hidden">

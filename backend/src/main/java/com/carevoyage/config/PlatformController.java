@@ -7,6 +7,9 @@ import com.carevoyage.common.web.Me;
 import com.carevoyage.pricing.dto.PricingDtos.RateView;
 import com.carevoyage.pricing.service.ExchangeRateService;
 
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -18,9 +21,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Size;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -65,10 +65,15 @@ public class PlatformController {
     List<IntegrationView> integrations() {
         List<IntegrationView> all = new ArrayList<>();
         boolean razorpay = "razorpay".equals(properties.payments().provider());
-        all.add(new IntegrationView("Payment gateway", "Card and bank payments", razorpay ? IntegrationState.LIVE : IntegrationState.TEST_MODE,
-                razorpay ? "Razorpay, settlement in INR" : "Test gateway. No money moves"));
+        boolean money = razorpay && !properties.payments().razorpayTestMode();
+        all.add(new IntegrationView("Payment gateway", "Card and bank payments", money ? IntegrationState.LIVE : IntegrationState.TEST_MODE,
+                money ? "Razorpay, settlement in INR" : (razorpay ? "Razorpay with a test key" : "Test gateway") + ". No money moves"));
+        boolean stripe = StringUtils.hasText(properties.payments().stripeSecretKey());
+        boolean approved = stripe && settings.flag("payments.stripe_enabled");
+        all.add(new IntegrationView("Stripe", "Card payments from abroad", !approved ? IntegrationState.OFF : properties.payments().stripeTestMode() ? IntegrationState.TEST_MODE : IntegrationState.LIVE,
+                !stripe ? "Not connected" : !approved ? "Connected, but not switched on in the settings" : properties.payments().stripeTestMode() ? "Test key. No money moves" : "Settles to the Stripe account of the agency"));
         all.add(new IntegrationView("Email", "Codes and notifications", properties.mail().enabled() ? IntegrationState.LIVE : IntegrationState.TEST_MODE,
-                properties.mail().enabled() ? "Sent from " + properties.mail().from() : "Messages are kept in the outbox and not sent"));
+                properties.mail().enabled() ? (properties.mail().resend() ? "Resend" : "Mail server") + ", sent from " + properties.mail().from() : "Messages are kept in the outbox and not sent"));
         all.add(new IntegrationView("WhatsApp Business", "Updates for patients who agreed", properties.whatsapp().enabled() ? IntegrationState.LIVE : IntegrationState.OFF,
                 properties.whatsapp().enabled() ? "Template " + properties.whatsapp().templateName() : "Not connected"));
         boolean signedRooms = StringUtils.hasText(properties.video().appSecret());
@@ -81,6 +86,7 @@ public class PlatformController {
         all.add(new IntegrationView("Malware scanner", "Checks every upload", clamav ? IntegrationState.LIVE : IntegrationState.TEST_MODE, clamav ? "ClamAV" : "Signature check for development"));
         RateView usd = rates.latest("USD");
         all.add(new IntegrationView("Exchange rates", "Converted prices", usd.live() ? IntegrationState.LIVE : IntegrationState.OFF, usd.provider() + ", loaded " + LOADED.format(usd.fetchedAt()) + " in India"));
+        all.add(new IntegrationView("Maps", "Hospitals, stays and airports", IntegrationState.LIVE, "OpenStreetMap, needs no key"));
         boolean database = StringUtils.hasText(properties.geo().maxmindDatabase());
         boolean header = StringUtils.hasText(properties.geo().countryHeader());
         all.add(new IntegrationView("Visitor location", "Country suggestion", database || header ? IntegrationState.LIVE : IntegrationState.OFF,

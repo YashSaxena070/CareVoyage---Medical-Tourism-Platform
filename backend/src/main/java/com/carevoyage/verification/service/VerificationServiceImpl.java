@@ -12,11 +12,14 @@ import com.carevoyage.common.web.PageResponse;
 import com.carevoyage.coordinator.service.CareTeam;
 import com.carevoyage.medicaldocument.dto.DocumentDtos.DocumentView;
 import com.carevoyage.medicaldocument.entity.DocumentCategory;
+import com.carevoyage.medicaldocument.entity.DocumentReviewStatus;
 import com.carevoyage.medicaldocument.service.DocumentService;
 import com.carevoyage.notification.entity.NotificationType;
 import com.carevoyage.notification.service.NotificationService;
+import com.carevoyage.patient.entity.JourneyStage;
 import com.carevoyage.patient.entity.PatientProfile;
 import com.carevoyage.patient.repository.PatientProfileRepository;
+import com.carevoyage.patient.service.JourneyService;
 import com.carevoyage.patient.service.PatientNeedsCoordinator;
 import com.carevoyage.user.entity.RoleCode;
 import com.carevoyage.user.entity.User;
@@ -72,6 +75,7 @@ public class VerificationServiceImpl implements VerificationService {
     private final CareTeam careTeam;
     private final AccessPolicy policy;
     private final AuditService audit;
+    private final JourneyService journey;
     private final ApplicationEventPublisher events;
     private final PagedQuery paged;
     private final JdbcClient jdbc;
@@ -93,7 +97,7 @@ public class VerificationServiceImpl implements VerificationService {
     @Transactional
     public PatientVerification submit(AuthUser me) {
         PatientProfile patient = patients.findDetailed(me.patientId()).orElseThrow(() -> ApiException.notFound("The patient"));
-        if (documents.ofPatient(patient.getId(), DocumentCategory.IDENTITY).isEmpty()) {
+        if (documents.ofPatient(patient.getId(), DocumentCategory.IDENTITY).stream().allMatch(d -> d.reviewStatus() == DocumentReviewStatus.REJECTED)) {
             throw ApiException.badRequest("IDENTITY_DOCUMENT_REQUIRED", "Upload your passport or national ID first.");
         }
         IdentityVerification v = verifications.findByPatientId(patient.getId()).orElse(null);
@@ -159,7 +163,11 @@ public class VerificationServiceImpl implements VerificationService {
         PatientProfile patient = patient(v);
         v.setRejectionReason(null);
         finish(v, user);
+        documents.decideIdentity(user, patient.getId(), DocumentReviewStatus.APPROVED, null);
         change(v, patient, VerificationStatus.VERIFIED, "Identity confirmed", user);
+        boolean asked = jdbc.sql("SELECT EXISTS (SELECT 1 FROM treatment_inquiries WHERE patient_id = :id AND status NOT IN ('COMPLETED', 'CLOSED', 'CANCELLED'))")
+                .param("id", patient.getId()).query(Boolean.class).single();
+        journey.advance(user, patient, asked ? JourneyStage.DOCUMENT_REVIEW : JourneyStage.MEDICAL_DOCUMENT_COLLECTION, "Identity confirmed");
         notifications.notify(patient.getUser(), NotificationType.VERIFICATION_APPROVED, "/patient/inquiries");
         events.publishEvent(new PatientNeedsCoordinator(patient.getId(), "Identity verified"));
         return show(v);
@@ -173,6 +181,7 @@ public class VerificationServiceImpl implements VerificationService {
         PatientProfile patient = patient(v);
         v.setRejectionReason(reason.trim());
         finish(v, user);
+        documents.decideIdentity(user, patient.getId(), DocumentReviewStatus.REJECTED, reason.trim());
         change(v, patient, VerificationStatus.REJECTED, reason.trim(), user);
         notifications.notify(patient.getUser(), NotificationType.VERIFICATION_REJECTED, "/patient/verification");
         return show(v);
@@ -187,6 +196,7 @@ public class VerificationServiceImpl implements VerificationService {
         v.setResubmissionInstructions(r.instructions().trim());
         v.setMissingDocuments(new ArrayList<>(r.missingDocuments()));
         finish(v, user);
+        documents.decideIdentity(user, patient.getId(), DocumentReviewStatus.REJECTED, r.instructions().trim());
         change(v, patient, VerificationStatus.RESUBMISSION_REQUIRED, r.instructions().trim(), user);
         notifications.notify(patient.getUser(), NotificationType.VERIFICATION_RESUBMIT, "/patient/verification");
         return show(v);

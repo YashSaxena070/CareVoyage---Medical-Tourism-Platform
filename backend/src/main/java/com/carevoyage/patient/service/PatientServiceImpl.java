@@ -59,14 +59,14 @@ public class PatientServiceImpl implements PatientService {
         patient.setEmergencyContactPhone(details.emergencyContactPhone().trim());
         patient.setEmergencyContactRelation(details.emergencyContactRelation().trim());
         patients.saveAndFlush(patient);
-        journey.advance(patient, JourneyStage.REGISTRATION, "Account created");
+        journey.start(patient);
         return patient.getId();
     }
 
     @Override
     @Transactional
     public void onEmailVerified(UUID userId) {
-        patients.findByUserId(userId).ifPresent(p -> journey.advance(p, JourneyStage.VERIFICATION, "Email confirmed. Identity documents are next."));
+        patients.findByUserId(userId).ifPresent(p -> journey.advance(null, p, JourneyStage.IDENTITY_VERIFICATION, "Email confirmed"));
     }
 
     @Override
@@ -128,6 +128,9 @@ public class PatientServiceImpl implements PatientService {
                 "ADD_DOCUMENTS", "Add missing documents", "Your coordinator needs more documents for an inquiry.", "/patient/inquiries/");
         add(actions, "SELECT DISTINCT ti.id FROM treatment_inquiries ti JOIN inquiry_hospitals ih ON ih.inquiry_id = ti.id WHERE ti.patient_id = :id AND ih.status = 'PROPOSED'", id,
                 "GIVE_CONSENT", "Choose who may see your records", "Hospitals are waiting for your permission to review your case.", "/patient/inquiries/");
+        if (count("SELECT count(*) FROM medical_documents d WHERE patient_id = :id AND review_status = 'REJECTED' AND category <> 'IDENTITY' AND deleted_at IS NULL AND NOT EXISTS (SELECT 1 FROM medical_documents r WHERE r.replaces_id = d.id)", id) > 0) {
+            actions.add(new NextAction("REPLACE_DOCUMENT", "Send a document again", "One of your documents was not accepted. Read why and upload a better version.", "/patient/documents"));
+        }
         if (count("SELECT count(*) FROM consultations WHERE patient_id = :id AND status = 'PROPOSED'", id) > 0) {
             actions.add(new NextAction("CHOOSE_SLOT", "Pick a consultation time", "A doctor offered times for a video consultation.", "/patient/consultations"));
         }
@@ -147,7 +150,7 @@ public class PatientServiceImpl implements PatientService {
         String coordinator = jdbc.sql("""
                         SELECT u.full_name FROM patient_assignments a JOIN coordinators c ON c.id = a.coordinator_id JOIN users u ON u.id = c.user_id
                         WHERE a.patient_id = :id AND a.ended_at IS NULL""").param("id", id).query(String.class).optional().orElse(null);
-        return new PatientDashboard(PatientProfileView.of(patient), journey.timeline(id), actions, inquiries, quotations, invoices,
+        return new PatientDashboard(PatientProfileView.of(patient), journey.view(id), actions, inquiries, quotations, invoices,
                 next.map(r -> ((Timestamp) r.get("scheduled_start")).toInstant()).orElse(null), next.map(r -> (UUID) r.get("id")).orElse(null), coordinator);
     }
 

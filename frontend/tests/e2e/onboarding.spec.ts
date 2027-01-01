@@ -52,7 +52,7 @@ test("a new patient is verified and sends a case to a hospital", async ({ browse
     await expect(patient.getByText("A hospital receives it after your identity is confirmed.")).toBeVisible();
     await patient.getByRole("textbox", { name: "Medical history" }).fill("Pain in the right knee for four years. No earlier operation, no allergies.");
     await patient.locator("input[type=file]").setInputFiles(report("knee-xray.pdf"));
-    await patient.getByLabel("What is it?").selectOption({ label: "X-ray, MRI or other imaging" });
+    await patient.getByLabel("What is it?").selectOption({ label: "X-ray" });
     await patient.getByRole("button", { name: "Upload" }).click();
     await expect(patient.getByRole("checkbox", { name: /knee-xray\.pdf/ })).toBeChecked();
     await patient.getByRole("button", { name: "Send inquiry" }).click();
@@ -71,7 +71,10 @@ test("a new patient is verified and sends a case to a hospital", async ({ browse
     await reviewer.getByRole("button", { name: "Open passport.png" }).click();
     const file = await opened;
     await expect.poll(() => file.evaluate(() => document.contentType).catch(() => ""), "the passport opens in a tab of its own").toBe("image/png");
-    expect((await reviewer.request.get(file.url().split("?")[0])).status(), "the address alone opens nothing").toBeGreaterThanOrEqual(400);
+    // S3 has the signature in the query, the folder on a developer's computer at the end of the address
+    const unsigned = file.url().includes("?") ? file.url().split("?")[0] : file.url().replace(/\.[0-9a-f]{64}$/, "");
+    expect(unsigned).not.toBe(file.url());
+    expect((await reviewer.request.get(unsigned)).status(), "the address without its signature opens nothing").toBeGreaterThanOrEqual(400);
     await file.close();
     await reviewer.getByRole("button", { name: "Confirm the identity" }).click();
     await reviewer.getByRole("alertdialog").getByRole("button", { name: "Confirm", exact: true }).click();
@@ -86,6 +89,30 @@ test("a new patient is verified and sends a case to a hospital", async ({ browse
     await expect(person).toBeVisible();
     await signIn(coordinator, TEAM[await person.innerText()], "/coordinator/patients");
     await patient.goto(`/patient/inquiries/${inquiry}`);
+  });
+
+  await test.step("the agency asks for a better version of the report and accepts that one", async () => {
+    await expect(patient.getByText("Being checked")).toBeVisible();
+    await coordinator.goto("/coordinator/patients");
+    await coordinator.getByPlaceholder("Name, email, patient or case number").fill(name);
+    await coordinator.getByRole("link", { name }).click();
+    await coordinator.getByRole("link", { name: "Check the documents (1)" }).click();
+    await coordinator.getByRole("button", { name: "Send back: knee-xray.pdf" }).click();
+    await coordinator.getByRole("dialog").getByRole("textbox").fill("The left edge is cut off.");
+    await coordinator.getByRole("dialog").getByRole("button", { name: "Send back" }).click();
+    await expect(coordinator.getByText("The left edge is cut off.")).toBeVisible();
+
+    await patient.goto("/patient/documents");
+    await expect(patient.getByText("The left edge is cut off.")).toBeVisible();
+    await patient.getByRole("button", { name: "Send a better version: knee-xray.pdf" }).click();
+    await patient.getByRole("dialog").locator("input[type=file]").setInputFiles(report("knee-complete.pdf"));
+    await patient.getByRole("dialog").getByRole("button", { name: "Upload" }).click();
+    await expect(patient.getByRole("dialog")).toBeHidden();
+    await coordinator.goto(`/coordinator/inquiries/${inquiry}`);
+    await coordinator.getByRole("button", { name: "Accept knee-complete.pdf" }).click();
+    await expect(coordinator.getByRole("button", { name: "Accept knee-complete.pdf" })).toHaveCount(0);
+    await patient.goto(`/patient/inquiries/${inquiry}`);
+    await expect(patient.getByText("knee-complete.pdf")).toBeVisible();
   });
 
   await test.step("the agency suggests a hospital", async () => {
@@ -121,7 +148,8 @@ test("a new patient is verified and sends a case to a hospital", async ({ browse
     await hospital.getByRole("link", { name }).click();
     await settled(hospital);
     await expect(hospital.getByText("Pain in the right knee for four years.")).toBeVisible();
-    await expect(hospital.getByText("knee-xray.pdf")).toBeVisible();
+    await expect(hospital.getByText("knee-complete.pdf")).toBeVisible();
+    await expect(hospital.getByText("knee-xray.pdf"), "a hospital only receives accepted documents").toHaveCount(0);
     await expect(hospital.getByText("passport.png"), "identity documents stay with the agency").toHaveCount(0);
     await hospital.getByRole("button", { name: "Accept the case" }).click();
     const dialog = hospital.getByRole("dialog");

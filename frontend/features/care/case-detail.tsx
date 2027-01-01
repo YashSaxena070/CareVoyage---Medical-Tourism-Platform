@@ -31,7 +31,7 @@ const NEXT: Record<CareArea, Partial<Record<CaseStatus, string>>> = {
     CONSULTED: "The assessment is ready. Prepare the quotation on this basis.",
     QUOTED: "The patient has your quotation. Confirm it, if you have not done so yet.",
     SELECTED: "The patient chose your hospital. Record the admission when the patient arrives.",
-    ADMITTED: "Upload the discharge summary, then record the discharge.",
+    ADMITTED: "Record the start of the treatment. At the end, upload the discharge summary and record the discharge.",
     DISCHARGED: "The treatment is finished. You can still add papers for the patient.",
   },
   doctor: {
@@ -82,15 +82,25 @@ function HospitalActions({ c }: { c: CaseDetail }) {
         <ConfirmButton
           trigger={<Button>Record the admission</Button>}
           title="Has the patient arrived at your hospital?"
-          text="The patient and the agency see that the treatment has started."
+          text="The patient and the agency are informed."
           confirm="Record it"
           onConfirm={() => api.post(`${path}/admit`)}
           done="The admission was recorded"
         />
       )}
+      {status === "ADMITTED" && !c.treatmentStartedAt && (
+        <ConfirmButton
+          trigger={<Button>Start the treatment</Button>}
+          title="Has the treatment started?"
+          text="The patient and the agency see it in the journey."
+          confirm="Record it"
+          onConfirm={() => api.post(`${path}/start-treatment`)}
+          done="The start of the treatment was recorded"
+        />
+      )}
       {status === "ADMITTED" && (
         <ConfirmButton
-          trigger={<Button>Record the discharge</Button>}
+          trigger={<Button variant={c.treatmentStartedAt ? "default" : "outline"}>Record the discharge</Button>}
           title="Has the patient left your hospital?"
           text="The patient receives the discharge papers and the follow-up begins."
           confirm="Record it"
@@ -149,6 +159,7 @@ export function CaseView({ area, id }: { area: CareArea; id: string }) {
           ["Doctor", s.doctorName ?? "Not assigned"],
           ["Received", when.date(s.forwardedAt)],
           ...(c.admittedAt ? ([["Admitted", when.date(c.admittedAt)]] as [string, ReactNode][]) : []),
+          ...(c.treatmentStartedAt ? ([["Treatment started", when.date(c.treatmentStartedAt)]] as [string, ReactNode][]) : []),
           ...(c.dischargedAt ? ([["Discharged", when.date(c.dischargedAt)]] as [string, ReactNode][]) : []),
         ];
         return (
@@ -161,7 +172,7 @@ export function CaseView({ area, id }: { area: CareArea; id: string }) {
             )}
             <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
               <div className="min-w-0 space-y-6">
-                <section className="rounded-xl bg-teal-50 p-5 ring-1 ring-teal-700/15 ring-inset sm:p-6">
+                <section className="rounded-xl bg-brand-50 p-5 ring-1 ring-brand-700/15 ring-inset sm:p-6">
                   <CaseState status={s.status} />
                   <p className="mt-2 max-w-2xl leading-7">{NEXT[area][s.status] ?? ENDED}</p>
                   {c.declineReason && <p className="mt-1 text-sm leading-6 text-slate">Reason: {c.declineReason}</p>}
@@ -205,7 +216,7 @@ export function CaseView({ area, id }: { area: CareArea; id: string }) {
                 </Panel>
                 {area === "hospital" && s.consentActive && (s.status === "ADMITTED" || s.status === "DISCHARGED") && (
                   <Panel title="Add papers for the patient" text="The patient finds them in the own records.">
-                    <UploadForm path={`/hospital/inquiries/${id}/documents`} types={["DISCHARGE_SUMMARY", "TREATMENT_RECORD"]} withDate />
+                    <UploadForm path={`/hospital/inquiries/${id}/documents`} types={["DISCHARGE_SUMMARY", "TREATMENT_RECORD", "FOLLOW_UP_DOCUMENT"]} withDate />
                   </Panel>
                 )}
               </div>

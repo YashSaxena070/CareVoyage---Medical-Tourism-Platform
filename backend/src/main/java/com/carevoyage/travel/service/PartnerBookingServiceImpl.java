@@ -59,7 +59,7 @@ public class PartnerBookingServiceImpl implements PartnerBookingService {
         return jdbc.sql("""
                         SELECT e.*, u.full_name, u.phone FROM (
                             SELECT 'SERVICE' AS kind, id, booking_type AS type, status, patient_id, starts_at, ends_at, NULL::date AS check_in, NULL::date AS check_out, from_place, to_place,
-                                   NULL AS flight_number, NULL::int AS guests, false AS wheelchair, detail, NULL AS driver_name, NULL AS driver_phone, NULL AS vehicle, confirmation_code, amount_inr,
+                                   flight_number, NULL::int AS guests, false AS wheelchair, detail, NULL AS driver_name, NULL AS driver_phone, NULL AS vehicle, confirmation_code, amount_inr,
                                    COALESCE(starts_at, created_at) AS sort_at FROM travel_bookings WHERE partner_id = :partner
                             UNION ALL
                             SELECT 'TRANSPORT', id, transport_type, status, patient_id, pickup_at, NULL, NULL, NULL, pickup_place, drop_place, flight_number, passengers, wheelchair, NULL,

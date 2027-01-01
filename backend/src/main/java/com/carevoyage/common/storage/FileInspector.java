@@ -2,10 +2,10 @@ package com.carevoyage.common.storage;
 
 import com.carevoyage.common.error.ApiException;
 
+import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 
-import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -20,8 +20,12 @@ public class FileInspector {
             "image/png", Set.of("png"),
             "application/dicom", Set.of("dcm", "dicom"));
 
-    /** Returns the detected content type or rejects the file. */
-    public String inspect(String filename, byte[] content) {
+    /** The number of pages is known for most PDFs. */
+    public record Inspected(String contentType, @Nullable Integer pages) {
+    }
+
+    /** Says what the file is or rejects it. */
+    public Inspected inspect(String filename, byte[] content) {
         if (content.length == 0) {
             throw ApiException.badRequest("EMPTY_FILE", "The file is empty.");
         }
@@ -36,10 +40,17 @@ public class FileInspector {
         if (!EXTENSIONS.get(type).contains(extension)) {
             throw ApiException.badRequest("FILE_TYPE_MISMATCH", "The file name does not match what is inside the file.");
         }
-        if ("application/pdf".equals(type) && hasActiveContent(content)) {
+        if (!"application/pdf".equals(type)) {
+            return new Inspected(type, null);
+        }
+        PdfInspector.PdfFacts pdf = PdfInspector.read(content);
+        if (pdf.active()) {
             throw ApiException.badRequest("ACTIVE_CONTENT", "This PDF contains scripts or launch actions. Print it to a new PDF and upload that.");
         }
-        return type;
+        if (pdf.locked()) {
+            throw ApiException.badRequest("PASSWORD_PROTECTED", "This PDF asks for a password. Save it without a password and upload it again.");
+        }
+        return new Inspected(type, pdf.pages());
     }
 
     private static String detect(byte[] b) {
@@ -56,11 +67,6 @@ public class FileInspector {
             return "application/dicom";
         }
         return null;
-    }
-
-    private static boolean hasActiveContent(byte[] content) {
-        String text = new String(content, StandardCharsets.ISO_8859_1);
-        return text.contains("/JavaScript") || text.contains("/Launch") || text.contains("/EmbeddedFile");
     }
 
     private static boolean startsWith(byte[] data, int offset, int... signature) {

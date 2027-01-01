@@ -67,7 +67,9 @@ public class SettingsServiceImpl implements SettingsService {
             case "BOOLEAN" -> cleaned.equals("true") || cleaned.equals("false");
             default -> !cleaned.isEmpty();
         };
-        if (!valid) {
+        // Lists of currencies and choices have a pattern of their own
+        String pattern = jdbc.sql("SELECT pattern FROM system_settings WHERE setting_key = :key").param("key", key).query((rs, n) -> String.valueOf(rs.getString(1))).single();
+        if (!valid || (!pattern.equals("null") && !cleaned.matches(pattern))) {
             throw ApiException.badRequest("INVALID_SETTING", "The value does not fit this setting.");
         }
         jdbc.sql("UPDATE system_settings SET value = :value, updated_by = :by, updated_at = now() WHERE setting_key = :key")

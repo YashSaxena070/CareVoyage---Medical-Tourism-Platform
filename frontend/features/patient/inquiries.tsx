@@ -37,13 +37,13 @@ export function Inquiries() {
               {create}
             </Empty>
           ) : (
-            <ul className="divide-y divide-line rounded-xl border border-line">
+            <ul className="divide-y divide-line sheet rounded-3xl">
               {inquiries.map((i) => (
-                <li key={i.id} className="group relative grid gap-x-8 gap-y-3 p-5 transition-colors first:rounded-t-xl last:rounded-b-xl hover:bg-mist sm:p-6 md:grid-cols-[1fr_1.2fr]">
+                <li key={i.id} className="group relative grid gap-x-8 gap-y-3 p-5 transition-colors first:rounded-t-3xl last:rounded-b-3xl hover:bg-brand-50/70 sm:p-6 md:grid-cols-[1fr_1.2fr]">
                   <div>
                     <Link
                       href={`/patient/inquiries/${i.id}`}
-                      className="font-heading text-xl font-medium text-navy-950 outline-none group-hover:text-teal-700 after:absolute after:inset-0 focus-visible:after:rounded-xl focus-visible:after:ring-3 focus-visible:after:ring-ring/50"
+                      className="font-heading text-xl font-medium text-ink-950 outline-none group-hover:text-brand-700 after:absolute after:inset-0 focus-visible:after:rounded-3xl focus-visible:after:ring-3 focus-visible:after:ring-ring/50"
                     >
                       {treatment(i.treatmentSlug, i.treatmentName)}
                     </Link>

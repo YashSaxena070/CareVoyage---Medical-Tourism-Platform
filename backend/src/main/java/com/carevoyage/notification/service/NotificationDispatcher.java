@@ -20,7 +20,9 @@ import java.time.Clock;
 @Component
 @RequiredArgsConstructor
 public class NotificationDispatcher {
-    private static final int MAX_ATTEMPTS = 5;
+    /** About two hours. A one-time code is worthless by then, so it gets fewer attempts. */
+    private static final int MAX_ATTEMPTS = 8;
+    private static final int CODE_ATTEMPTS = 4;
 
     private final NotificationRepository notifications;
     private final EmailSender email;
@@ -34,7 +36,7 @@ public class NotificationDispatcher {
             n.setAttempts(n.getAttempts() + 1);
             try {
                 if (n.getChannel() == NotificationChannel.EMAIL) {
-                    n.setProviderMessageId(email.send(n.getRecipient(), n.getTitle(), n.getBody(), n.getLink()));
+                    n.setProviderMessageId(email.send(n.getId(), n.getRecipient(), n.getTitle(), n.getBody(), n.getLink()));
                     n.setProvider(email.name());
                 } else {
                     n.setProviderMessageId(whatsApp.send(n.getRecipient(), n.getTitle(), n.getLink()));
@@ -48,7 +50,7 @@ public class NotificationDispatcher {
                 log.warn("Notification {} attempt {} failed: {}", n.getId(), n.getAttempts(), e.getMessage());
                 String message = String.valueOf(e.getMessage());
                 n.setError(message.substring(0, Math.min(400, message.length())));
-                if (n.getAttempts() >= MAX_ATTEMPTS) {
+                if (e instanceof EmailSender.Refused || n.getAttempts() >= (n.isSensitive() ? CODE_ATTEMPTS : MAX_ATTEMPTS)) {
                     n.setStatus(DeliveryStatus.FAILED);
                     eraseIfSensitive(n);
                 } else {

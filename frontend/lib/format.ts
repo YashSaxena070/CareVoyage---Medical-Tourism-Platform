@@ -1,4 +1,5 @@
 import type { Locale } from "@/i18n/config";
+import { INDIA } from "@/lib/time";
 
 /** Dates read "23 Dec 2026" in English, which nobody can mistake. Arabic uses the digits known from bank statements. */
 const TAGS: Record<Locale, string> = { en: "en-GB", fr: "fr-FR", de: "de-DE", ar: "ar-u-nu-latn" };
@@ -42,7 +43,7 @@ export const rateText = (currency: string, rate: number, locale: Locale = "en") 
 
 /** A market estimate, rounded to three digits so that it does not look more exact than it is. */
 export function estimate(amount: number, currency: string, locale: Locale = "en") {
-  return isolated(steady(numbers(moneyTag(currency, locale), { style: "currency", currency, maximumSignificantDigits: 3, maximumFractionDigits: 0 }).format(amount)), locale);
+  return isolated(steady(numbers(moneyTag(currency, locale), { style: "currency", currency, maximumSignificantDigits: 3, maximumFractionDigits: 0, roundingPriority: "lessPrecision" }).format(amount)), locale);
 }
 
 export function estimateRange(min: number, max: number, currency: string, locale: Locale = "en") {
@@ -59,23 +60,30 @@ export const percent = (value: number, locale: Locale = "en") => steady(numbers(
 /** "2026-12-23" is a calendar day without a time zone and must not move. */
 const isDay = (value: string) => value.length === 10;
 
-export function date(value: string, locale: Locale = "en", timeZone?: string) {
+// A visitor's time zone is not known on the server. With the one of India, server and browser write the same day.
+export function date(value: string, locale: Locale = "en", timeZone = INDIA) {
   return steady(dates(TAGS[locale], { day: "numeric", month: "short", year: "numeric", timeZone: isDay(value) ? "UTC" : timeZone }).format(new Date(value)));
 }
 
-export function longDate(value: string, locale: Locale = "en", timeZone?: string) {
+/** "26 Dec": for days that are close. */
+export const shortDate = (value: string, locale: Locale = "en", timeZone = INDIA) => steady(dates(TAGS[locale], { day: "numeric", month: "short", timeZone }).format(new Date(value)));
+
+export function longDate(value: string, locale: Locale = "en", timeZone = INDIA) {
   return steady(dates(TAGS[locale], { weekday: "long", day: "numeric", month: "long", timeZone: isDay(value) ? "UTC" : timeZone }).format(new Date(value)));
 }
 
-export const time = (value: string, locale: Locale = "en", timeZone?: string) =>
+export const time = (value: string, locale: Locale = "en", timeZone = INDIA) =>
   steady(dates(TAGS[locale], { hour: "2-digit", minute: "2-digit", timeZone }).format(new Date(value)));
 
-export function dateTime(value: string, locale: Locale = "en", timeZone?: string) {
+export function dateTime(value: string, locale: Locale = "en", timeZone = INDIA) {
   return steady(
     dates(TAGS[locale], { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone }).format(new Date(value)),
   );
 }
 
+/** "December 2026" and the days above a calendar page. Both take a day like "2026-12-23". */
+export const longMonth = (day: string, locale: Locale = "en") => steady(dates(TAGS[locale], { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(day)));
+export const weekday = (day: string, locale: Locale = "en", width: "long" | "narrow" = "long") => dates(TAGS[locale], { weekday: width, timeZone: "UTC" }).format(new Date(day));
 export const month = (value: string, locale: Locale = "en") => steady(dates(TAGS[locale], { month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(value)));
 
 /** "GMT+1" for the given place and moment. Some browsers write "GMT+0" where others write "GMT". */
@@ -111,7 +119,8 @@ export function languageName(code: string, locale: Locale = "en") {
 }
 
 export function fileSize(bytes: number) {
-  return bytes < 1_000_000 ? `${Math.max(1, Math.round(bytes / 1000))} KB` : `${(bytes / 1_000_000).toFixed(1)} MB`;
+  // Number and unit stay in this order in Arabic texts too
+  return `\u2066${bytes < 1_000_000 ? `${Math.max(1, Math.round(bytes / 1000))} KB` : `${(bytes / 1_000_000).toFixed(1)} MB`}\u2069`;
 }
 
 /** Several words in one line. Arabic has a comma of its own. */

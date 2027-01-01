@@ -8,6 +8,7 @@ import com.carevoyage.consultation.dto.ConsultationDtos.AssessmentRequest;
 import com.carevoyage.consultation.dto.ConsultationDtos.ConsultationView;
 import com.carevoyage.consultation.dto.ConsultationDtos.JoinLink;
 import com.carevoyage.consultation.dto.ConsultationDtos.ProposeConsultationRequest;
+import com.carevoyage.consultation.dto.ConsultationDtos.RescheduleRequest;
 import com.carevoyage.consultation.dto.ConsultationDtos.SelectSlotRequest;
 import com.carevoyage.consultation.dto.ConsultationDtos.SlotRequest;
 import com.carevoyage.consultation.dto.ConsultationDtos.SlotView;
@@ -16,6 +17,7 @@ import com.carevoyage.consultation.service.ConsultationService;
 import com.carevoyage.consultation.service.SlotService;
 import com.carevoyage.inquiry.dto.InquiryDtos.ReasonRequest;
 
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
@@ -31,7 +33,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-import jakarta.validation.Valid;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -70,6 +71,12 @@ public class ConsultationController {
         return service.requestOtherTimes(me, id, request.reason());
     }
 
+    @PostMapping({"/hospital/consultations/{id}/reschedule", "/doctor/consultations/{id}/reschedule"})
+    @PreAuthorize("hasAuthority('consultation.propose')")
+    ConsultationView reschedule(@PathVariable UUID id, @Valid @RequestBody RescheduleRequest request, @Me AuthUser me) {
+        return service.reschedule(me, id, request.slotId(), request.reason());
+    }
+
     @PostMapping("/consultations/{id}/cancel")
     ConsultationView cancel(@PathVariable UUID id, @Valid @RequestBody ReasonRequest request, @Me AuthUser me) {
         return service.cancel(me, id, request.reason());
@@ -97,8 +104,8 @@ public class ConsultationController {
 
     @GetMapping("/hospital/doctors/{doctorId}/slots")
     @PreAuthorize("hasAuthority('consultation.propose')")
-    List<SlotView> hospitalSlots(@PathVariable UUID doctorId, @RequestParam(required = false) Instant from, @RequestParam(required = false) Instant to) {
-        return slots.list(doctorId, from, to);
+    List<SlotView> hospitalSlots(@PathVariable UUID doctorId, @RequestParam(required = false) Instant from, @RequestParam(required = false) Instant to, @Me AuthUser me) {
+        return slots.list(me, doctorId, from, to);
     }
 
     @PostMapping("/hospital/doctors/{doctorId}/slots")
@@ -118,7 +125,7 @@ public class ConsultationController {
     @GetMapping("/doctor/slots")
     @PreAuthorize("hasAuthority('consultation.propose')")
     List<SlotView> ownSlots(@RequestParam(required = false) Instant from, @RequestParam(required = false) Instant to, @Me AuthUser me) {
-        return slots.list(me.doctorId(), from, to);
+        return slots.list(me, me.doctorId(), from, to);
     }
 
     @PostMapping("/doctor/slots")

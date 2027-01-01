@@ -36,7 +36,7 @@ function Row({ quotation: q }: { quotation: QuotationView }) {
       <div>
         <Link
           href={`/patient/quotations/${q.id}`}
-          className="font-heading text-xl font-medium text-navy-950 outline-none group-hover:text-teal-700 after:absolute after:inset-0 focus-visible:after:rounded-xl focus-visible:after:ring-3 focus-visible:after:ring-ring/50"
+          className="font-heading text-xl font-medium text-ink-950 outline-none group-hover:text-brand-700 after:absolute after:inset-0 focus-visible:after:rounded-xl focus-visible:after:ring-3 focus-visible:after:ring-ring/50"
         >
           {q.hospitalName}
         </Link>
@@ -91,7 +91,7 @@ export function Quotations() {
                       )}
                     </div>
                     {open.length > 0 && (
-                      <ul className="divide-y divide-line rounded-xl border border-line">
+                      <ul className="divide-y divide-line sheet rounded-3xl">
                         {open.map((q) => (
                           <Row key={q.id} quotation={q} />
                         ))}
@@ -100,7 +100,7 @@ export function Quotations() {
                     {earlier.length > 0 && (
                       <>
                         <h3 className={cn("mb-3 text-sm text-slate", open.length > 0 && "mt-6")}>{t.earlier}</h3>
-                        <ul className="divide-y divide-line rounded-xl border border-line">
+                        <ul className="divide-y divide-line sheet rounded-3xl">
                           {earlier.map((q) => (
                             <Row key={q.id} quotation={q} />
                           ))}
@@ -217,7 +217,7 @@ export function QuotationCompare({ inquiry }: { inquiry: string }) {
                     </th>
                     {quotations.map((q) => (
                       <th key={q.id} scope="col" className={cn(cell, "space-y-2 text-start font-normal")}>
-                        <SiteLink href={`/hospitals/${q.hospitalSlug}`} target="_blank" className="font-heading text-lg leading-snug font-medium text-navy-950 hover:text-teal-700">
+                        <SiteLink href={`/hospitals/${q.hospitalSlug}`} target="_blank" className="font-heading text-lg leading-snug font-medium text-ink-950 hover:text-brand-700">
                           {q.hospitalName}
                         </SiteLink>
                         <span className="block text-slate">{q.hospitalCity}</span>
@@ -227,8 +227,8 @@ export function QuotationCompare({ inquiry }: { inquiry: string }) {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-line">
-                  <tr className="bg-teal-50">
-                    <th scope="row" className={cn(head, "bg-teal-50 ps-4 text-base font-semibold")}>
+                  <tr className="bg-brand-50">
+                    <th scope="row" className={cn(head, "bg-brand-50 ps-4 text-base font-semibold")}>
                       {texts.sheet.total}
                     </th>
                     {quotations.map((q) => (

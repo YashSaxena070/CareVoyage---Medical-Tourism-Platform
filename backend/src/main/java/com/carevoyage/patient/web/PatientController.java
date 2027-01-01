@@ -2,17 +2,18 @@ package com.carevoyage.patient.web;
 
 import com.carevoyage.common.security.AuthUser;
 import com.carevoyage.common.web.Me;
+import com.carevoyage.patient.dto.JourneyDtos.JourneyView;
 import com.carevoyage.patient.dto.PatientDtos.DataRequestView;
 import com.carevoyage.patient.dto.PatientDtos.DeletionRequest;
 import com.carevoyage.patient.dto.PatientDtos.PatientDashboard;
 import com.carevoyage.patient.dto.PatientDtos.PatientProfileView;
 import com.carevoyage.patient.dto.PatientDtos.UpdateProfileRequest;
 import com.carevoyage.patient.service.DataRightsService;
-import com.carevoyage.patient.service.JourneyService.StageView;
 import com.carevoyage.patient.service.JourneyService;
 import com.carevoyage.patient.service.PatientService;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpHeaders;
@@ -27,7 +28,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-import jakarta.validation.Valid;
 import java.util.List;
 import java.util.Map;
 
@@ -56,9 +56,9 @@ public class PatientController {
         return patients.updateProfile(me, request);
     }
 
-    @GetMapping("/timeline")
-    List<StageView> timeline(@Me AuthUser me) {
-        return journey.timeline(me.patientId());
+    @GetMapping("/journey")
+    JourneyView journey(@Me AuthUser me) {
+        return journey.view(me.patientId());
     }
 
     @GetMapping("/data-export")

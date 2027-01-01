@@ -3,15 +3,20 @@ import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { fill } from "@/i18n/text";
 import { getDictionary } from "@/lib/server/request";
+import { Bubble } from "./decor";
 import { SiteLink } from "./site-link";
 
 /** Filters can be removed. Where nothing is published yet, a person helps. */
 export async function NoResults({ reset }: { reset?: string }) {
   const { common: t } = await getDictionary();
   return (
-    <div className="rounded-xl border border-dashed border-line px-6 py-16 text-center">
-      {reset && <SearchXIcon className="mx-auto mb-4 size-7 text-slate" strokeWidth={1.5} aria-hidden="true" />}
-      <p className="text-lg font-semibold">{reset ? t.empty.title : t.empty.nothingYet}</p>
+    <div className="sheet rounded-[2rem] px-6 py-16 text-center">
+      {reset && (
+        <Bubble className="mx-auto mb-5">
+          <SearchXIcon />
+        </Bubble>
+      )}
+      <p className="text-xl font-medium text-ink-950">{reset ? t.empty.title : t.empty.nothingYet}</p>
       <p className="mt-1 text-slate">{reset ? t.empty.text : t.empty.askUs}</p>
       <Button asChild variant={reset ? "outline" : "default"} className="mt-6">
         <SiteLink href={reset ?? "/consultation"}>{reset ? t.empty.reset : t.actions.consultation}</SiteLink>

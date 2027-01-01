@@ -60,8 +60,10 @@ import java.sql.SQLException;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -106,8 +108,7 @@ public class ConsultationServiceImpl implements ConsultationService {
         States.require(c.getStatus(), CaseStatus.ACCEPTED, CaseStatus.CONSULTED);
         Doctor doctor = doctors.findById(c.getDoctorId()).orElseThrow(() -> ApiException.conflict("DOCTOR_REQUIRED", "Assign a doctor to the case first."));
         List<ConsultationSlot> offered = slots.findForUpdate(Set.copyOf(r.slotIds()));
-        if (offered.size() != Set.copyOf(r.slotIds()).size() || offered.stream().anyMatch(s -> !s.getDoctorId().equals(doctor.getId())
-                || s.getStatus() != SlotStatus.AVAILABLE || s.getStartsAt().isBefore(clock.instant().plus(Duration.ofHours(1))))) {
+        if (offered.size() != Set.copyOf(r.slotIds()).size() || !offered.stream().allMatch(s -> isFree(s, doctor.getId()))) {
             throw ApiException.conflict("SLOT_UNAVAILABLE", "One of these times is no longer free. Reload the calendar and choose again.");
         }
         UUID patientId = inquiries.findById(c.getInquiryId()).orElseThrow().getPatientId();
@@ -132,6 +133,10 @@ public class ConsultationServiceImpl implements ConsultationService {
         audit.record(me, "CONSULTATION_PROPOSED", "consultation", x.getId(), patientId, offered.size() + " times offered by " + doctor.getFullName());
         notifications.notify(patient(patientId).getUser(), NotificationType.CONSULTATION_PROPOSED, "/patient/consultations", doctor.getFullName());
         return view(me, x.getId());
+    }
+
+    private boolean isFree(ConsultationSlot s, UUID doctorId) {
+        return s.getDoctorId().equals(doctorId) && s.getStatus() == SlotStatus.AVAILABLE && s.getStartsAt().isAfter(clock.instant().plus(Duration.ofHours(1)));
     }
 
     @Override
@@ -188,7 +193,7 @@ public class ConsultationServiceImpl implements ConsultationService {
         }
         Doctor doctor = doctors.findById(x.getDoctorId()).orElseThrow();
         PatientProfile patient = patient(x.getPatientId());
-        journey.advance(patient, JourneyStage.CONSULTATION, "Consultation booked with " + doctor.getFullName());
+        journey.advance(me, patient, JourneyStage.DOCTOR_CONSULTATION, "Consultation booked with " + doctor.getFullName());
         audit.record(me, "CONSULTATION_SCHEDULED", "consultation", id, x.getPatientId(), inquiry.getReference() + " at " + chosen.getStartsAt());
         User user = patient.getUser();
         notifications.notify(user, NotificationType.CONSULTATION_SCHEDULED, "/patient/consultations", doctor.getFullName(), Zones.format(chosen.getStartsAt(), user.zone(), user.locale()));
@@ -200,11 +205,49 @@ public class ConsultationServiceImpl implements ConsultationService {
     @Transactional
     public ConsultationView requestOtherTimes(AuthUser me, UUID id, String message) {
         Consultation x = lockOwn(me, id);
-        States.require(x.getStatus(), ConsultationStatus.PROPOSED);
+        States.require(x.getStatus(), ConsultationStatus.PROPOSED, ConsultationStatus.SCHEDULED);
         end(x, "The patient asked for other times: " + message.trim(), true);
         reopenCase(x);
         audit.record(me, "CONSULTATION_TIMES_REFUSED", "consultation", id, x.getPatientId(), message.trim());
-        staff(x).forEach((person, link) -> notifications.notify(person, NotificationType.STAFF_CASE_ANSWER, link, "The patient", reference(x), "None of the offered times fit: " + message.trim()));
+        staff(x).forEach((person, link) -> notifications.notify(person, NotificationType.STAFF_CASE_ANSWER, link, "The patient", reference(x), "The patient asks for another time: " + message.trim()));
+        return view(me, id);
+    }
+
+    @Override
+    @Transactional
+    public ConsultationView reschedule(AuthUser me, UUID id, UUID slotId, String reason) {
+        Consultation x = consultations.findForUpdate(id).orElseThrow(() -> ApiException.notFound("The consultation"));
+        requireParty(me, x);
+        States.require(x.getStatus(), ConsultationStatus.SCHEDULED);
+        ConsultationSlot next = slots.findForUpdate(Set.of(slotId)).stream().filter(s -> isFree(s, x.getDoctorId())).findFirst()
+                .orElseThrow(() -> ApiException.conflict("SLOT_UNAVAILABLE", "This time is no longer free. Reload the calendar and choose again."));
+        // The doctor has no time then, so nobody else can book the old slot either
+        List<ConsultationSlot> old = slots.findByConsultationForUpdate(id);
+        old.stream().filter(s -> s.getStatus() == SlotStatus.BOOKED).forEach(s -> s.setStatus(SlotStatus.CANCELLED));
+        next.setStatus(SlotStatus.BOOKED);
+        next.setConsultationId(id);
+        slots.saveAllAndFlush(old);
+        slots.saveAndFlush(next);
+        TreatmentInquiry inquiry = inquiries.findForUpdate(x.getInquiryId()).orElseThrow();
+        if (x.getScheduledStart().equals(inquiry.getFirstConsultationAt())) {
+            inquiry.setFirstConsultationAt(next.getStartsAt());
+        }
+        String change = Zones.format(x.getScheduledStart(), ZoneOffset.UTC, Locale.ENGLISH) + " -> " + Zones.format(next.getStartsAt(), ZoneOffset.UTC, Locale.ENGLISH);
+        x.setScheduledStart(next.getStartsAt());
+        x.setScheduledEnd(next.getEndsAt());
+        // A link that somebody kept from before opens an empty room
+        x.setMeetingUrl(video.createRoom());
+        x.setReminderDaySentAt(null);
+        x.setReminderHourSentAt(null);
+        consultations.saveAndFlush(x);
+        audit.record(me, "CONSULTATION_RESCHEDULED", "consultation", id, x.getPatientId(), inquiry.getReference() + ": " + change + ". " + reason.trim());
+        User patient = patient(x.getPatientId()).getUser();
+        notifications.notify(patient, NotificationType.CONSULTATION_RESCHEDULED, "/patient/consultations", doctors.findById(x.getDoctorId()).orElseThrow().getFullName(), Zones.format(next.getStartsAt(), patient.zone(), patient.locale()));
+        staff(x).forEach((person, link) -> {
+            if (!person.getId().equals(me.id())) {
+                notifications.notify(person, NotificationType.STAFF_CASE_ANSWER, link, me.fullName(), inquiry.getReference(), "The consultation moved to " + Zones.format(next.getStartsAt(), person.zone(), person.locale()) + ": " + reason.trim());
+            }
+        });
         return view(me, id);
     }
 
@@ -381,6 +424,9 @@ public class ConsultationServiceImpl implements ConsultationService {
             cases.progress(c, CaseStatus.CONSULTED, null);
         }
         audit.record(me, existing.isPresent() ? "ASSESSMENT_AMENDED" : "ASSESSMENT_ISSUED", "treatment_assessment", a.getId(), x.getPatientId(), reference(x) + ": " + States.label(r.outcome()));
+        if (r.outcome() == AssessmentOutcome.SUITABLE) {
+            journey.advance(me, patient(x.getPatientId()), JourneyStage.TREATMENT_QUOTATION, "Assessment by " + me.fullName() + " is finished");
+        }
         notifications.notify(patient(x.getPatientId()).getUser(), NotificationType.ASSESSMENT_READY, "/patient/consultations", me.fullName());
         notifications.notifyAll(users.findHospitalStaff(x.getHospitalId()), NotificationType.STAFF_CASE_ANSWER, "/hospital/cases/" + x.getCaseId(), me.fullName(), reference(x), "The assessment is finished: " + States.label(r.outcome()) + ".");
         return view(me, id);

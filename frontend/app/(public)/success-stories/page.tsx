@@ -17,12 +17,12 @@ export default async function StoriesPage({ searchParams }: PageProps<"/success-
   const [{ stories: t }, result] = await Promise.all([getDictionary(), getReviews({ page, size: 9 })]);
   return (
     <>
-      <PageIntro title={t.title} text={t.text} />
+      <PageIntro title={t.title} text={t.text} model="heart" />
       <Section>
         {result.items.length === 0 ? (
           <p className="text-slate">{t.none}</p>
         ) : (
-          <ul className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+          <ul data-reveal="list" className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
             {result.items.map((r) => (
               <li key={r.id}>
                 <ReviewCard review={r} ratingLabel={fill(t.rating, { rating: r.rating })} />

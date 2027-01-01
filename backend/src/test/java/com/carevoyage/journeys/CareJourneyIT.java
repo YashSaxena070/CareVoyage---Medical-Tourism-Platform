@@ -90,6 +90,7 @@ class CareJourneyIT extends ApiTest {
         journey.staff("desk.palmgrove").get("/documents/" + story.reportId() + "/download-url").expect(403, 404);
 
         story.api().post("/patient/inquiries/" + story.inquiryId() + "/consent", Map.of("hospitalIds", List.of(first))).ok();
+        story.coordinator().post("/agency/documents/" + story.reportId() + "/review", Map.of("status", "APPROVED")).ok();
         Api.Reply sent = story.coordinator().post(inquiry + "/forward").ok();
         assertThat(sent.find("/cases", "/hospitalId", first).path("status").asString()).isEqualTo("FORWARDED");
         assertThat(sent.find("/cases", "/hospitalId", second).path("status").asString()).as("no consent, no records").isEqualTo("WITHDRAWN");
@@ -143,6 +144,48 @@ class CareJourneyIT extends ApiTest {
         assertThat(story.api().post(join).expect(200).text("/url")).contains("/carevoyage-");
         story.doctor().post(join).expect(200);
         assertThat(text("SELECT meeting_url FROM consultations WHERE id = ?", consultation)).as("the link is stored encrypted").startsWith("v1:");
+    }
+
+    @Test
+    void aHospitalCannotSeeAnotherHospitalsDoctorCalendar() {
+        Story story = journey.story("Private Calendar").accepted();
+        List<UUID> mine = story.freeSlots(60);
+        String path = "/hospital/doctors/" + journey.doctor(Story.DOCTOR) + "/slots?to=" + Instant.now().plus(Duration.ofDays(200));
+        assertThat(story.desk().get(path).expect(200).each("", "/id"))
+                .as("the hospital sees its own doctor's calendar").containsAll(mine.stream().map(UUID::toString).toList());
+        journey.staff("desk.samavani").get(path).expect(404);
+    }
+
+    @Test
+    void aBookedTimeCanMoveAndTheOldRoomStaysEmpty() {
+        Story story = journey.story("New Time").scheduled();
+        Story other = journey.story("Other Time").accepted();
+        String move = "/doctor/consultations/" + story.consultationId() + "/reschedule";
+        String room = text("SELECT meeting_url FROM consultations WHERE id = ?", story.consultationId());
+        jdbc.sql("UPDATE consultations SET reminder_day_sent_at = now(), reminder_hour_sent_at = now() WHERE id = ?").param(story.consultationId()).update();
+        UUID next = story.freeSlots(30).getFirst();
+        Map<String, Object> request = Map.of("slotId", next, "reason", "Emergency operation in the morning");
+
+        story.api().post(move, request).expect(403);
+        story.coordinator().post(move, request).expect(403);
+        journey.staff("desk.harbourline").post("/hospital/consultations/" + story.consultationId() + "/reschedule", request).expect(404);
+        story.doctor().post(move, Map.of("slotId", next, "reason", " ")).expect(400);
+        Api.Reply moved = story.doctor().post(move, request).ok();
+        assertThat(moved.text("/status")).isEqualTo("SCHEDULED");
+        assertThat(count("SELECT count(*) FROM consultation_slots WHERE consultation_id = ? AND status = 'BOOKED'", story.consultationId())).isEqualTo(1);
+        assertThat(text("SELECT status FROM consultation_slots WHERE id = ?", next)).isEqualTo("BOOKED");
+        assertThat(text("SELECT meeting_url FROM consultations WHERE id = ?", story.consultationId())).isNotEqualTo(room);
+        assertThat(count("SELECT count(*) FROM consultations WHERE id = ? AND reminder_day_sent_at IS NULL AND reminder_hour_sent_at IS NULL", story.consultationId())).as("the reminders start again").isEqualTo(1);
+        story.doctor().post(move, request).refused(409, "SLOT_UNAVAILABLE");
+        other.doctor().post("/doctor/cases/" + other.caseId() + "/propose-consultation", Map.of("slotIds", List.of(next), "language", "en", "interpreterRequired", false)).refused(409, "SLOT_UNAVAILABLE");
+        assertThat(journey.mails(story.patient().email()).getFirst().title()).contains("has a new time");
+        assertThat(journey.mails(story.patient().email()).getFirst().body()).as("the reason stays on the platform").doesNotContain("Emergency");
+
+        // The patient cannot come at the new time either
+        assertThat(story.api().post("/patient/consultations/" + story.consultationId() + "/other-times", Map.of("reason", "I am on a plane that day")).ok().text("/status")).isEqualTo("CANCELLED");
+        assertThat(text("SELECT status FROM consultation_slots WHERE id = ?", next)).as("somebody else can have it").isEqualTo("AVAILABLE");
+        assertThat(story.desk().get("/hospital/inquiries/" + story.caseId()).expect(200).text("/summary/status")).isEqualTo("ACCEPTED");
+        story.doctor().post(move, request).refused(409, "INVALID_STATUS");
     }
 
     @Test
@@ -254,7 +297,7 @@ class CareJourneyIT extends ApiTest {
                 "dueAt", Instant.now().plus(Duration.ofDays(7)))).expect(201).text("/id");
         story.api().post("/patient/follow-ups/" + followUp + "/respond", Map.of("response", "The wound is red.", "needsAttention", true)).ok();
         assertThat(story.doctor().get("/doctor/follow-ups?needsAttention=true&size=100").expect(200).each("/items", "/id")).contains(followUp);
-        assertThat(story.api().get("/patient/timeline").find("", "/state", "CURRENT").path("stage").asString()).isEqualTo("FOLLOW_UP");
+        assertThat(story.api().get("/patient/journey").text("/currentStage")).isEqualTo("POST_TREATMENT_FOLLOWUP");
 
         String id = story.api().post("/patient/reviews", review).expect(201).text("/id");
         assertThat(journey.visitor().get("/public/reviews?size=100").each("/items", "/id")).as("nothing is published without a check").doesNotContain(id);

@@ -2,13 +2,13 @@ package com.carevoyage.payment.entity;
 
 import com.carevoyage.common.entity.BaseEntity;
 
-import lombok.Getter;
-import lombok.Setter;
-
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
+import lombok.Getter;
+import lombok.Setter;
+
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
@@ -37,6 +37,8 @@ public class Payment extends BaseEntity {
     private PaymentProvider provider;
     private String providerOrderId;
     private String providerPaymentId;
+    private String checkoutUrl;
+    private String idempotencyKey;
     private String method;
     private String failureReason;
     private Instant paidAt;

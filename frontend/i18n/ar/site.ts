@@ -1,6 +1,6 @@
 import type { Dictionary } from "../en";
 
-export const site: Omit<Dictionary, "common" | "auth" | "workspace" | "patient"> = {
+export const site: Omit<Dictionary, "common" | "auth" | "workspace" | "patient" | "organs" | "stage"> = {
   catalogue: {
     treatments: {
       "coronary-artery-bypass-surgery": "جراحة مجازة الشريان التاجي",
@@ -55,6 +55,10 @@ export const site: Omit<Dictionary, "common" | "auth" | "workspace" | "patient">
       { title: "أسعار بمصدرها", text: "يوضح كل رقم مصدره وتاريخ آخر مراجعة له." },
       { title: "ملفاتك تبقى لك", text: "لا يرى المستشفى تقاريرك إلا بعد موافقتك، ويمكنك سحبها في أي وقت." },
     ],
+    plannerTitle: "كم ستكلّف رحلتك؟",
+    plannerText: "اختر علاجًا والبلد الذي تعيش فيه. تعرض البطاقة كل جزء من السعر.",
+    mission: "يثير العلاج في الخارج أسئلة كثيرة. نجيب عنها واحدًا تلو الآخر: كم يكلّف، ومن يعالجك، وكم تدوم إقامتك، وماذا يحدث بعد عودتك إلى بيتك.",
+    numbersTitle: "ما الذي ستجده هنا",
     popularTitle: "أكثر ما يقارنه الناس",
     popularText: "السعر {place} إلى جانب التكلفة الكاملة في الهند، مع الرحلات والتأشيرة والإقامة ورسومنا لشخصين.",
     popularTreatment: "العلاج",

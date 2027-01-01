@@ -1,12 +1,13 @@
 package com.carevoyage.config;
 
-import org.springframework.boot.context.properties.ConfigurationProperties;
-import org.springframework.validation.annotation.Validated;
-
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.util.StringUtils;
+import org.springframework.validation.annotation.Validated;
+
 import java.time.Duration;
 import java.util.List;
 
@@ -23,6 +24,7 @@ public record CareVoyageProperties(
         @Valid @NotNull Payments payments,
         @Valid @NotNull Video video,
         @Valid @NotNull Mail mail,
+        @Valid @NotNull Maps maps,
         @Valid @NotNull WhatsApp whatsapp,
         @Valid @NotNull Malware malware,
         @Valid @NotNull Ai ai,
@@ -59,14 +61,31 @@ public record CareVoyageProperties(
 
     /** provider is "sandbox" (no money moves) or "razorpay". */
     public record Payments(@NotBlank String provider, String razorpayKeyId, String razorpayKeySecret,
-                           String razorpayBaseUrl, @NotBlank String webhookSecret) {
+                           String razorpayBaseUrl, @NotBlank String webhookSecret, String stripeSecretKey, String stripeWebhookSecret, String stripeBaseUrl) {
+        /** With a test key of Razorpay everything works, except that no money moves. */
+        public boolean razorpayTestMode() {
+            return razorpayKeyId != null && razorpayKeyId.startsWith("rzp_test_");
+        }
+
+        /** Test keys of Stripe begin with sk_test_ or rk_test_. */
+        public boolean stripeTestMode() {
+            return stripeSecretKey != null && stripeSecretKey.contains("_test_");
+        }
     }
 
     /** provider is "jitsi". appId and appSecret switch on signed rooms on a private server. */
     public record Video(@NotBlank String provider, @NotBlank String baseUrl, String appId, String appSecret) {
     }
 
-    public record Mail(boolean enabled, @NotBlank String from) {
+    /** With a key, messages go through the API of Resend. Without one they go through the mail server of spring.mail. */
+    public record Mail(boolean enabled, @NotBlank String from, String resendApiKey, String resendBaseUrl) {
+        public boolean resend() {
+            return StringUtils.hasText(resendApiKey);
+        }
+    }
+
+    /** hotelSearchUrl is an Overpass server. The map itself is loaded by the browser. */
+    public record Maps(@NotBlank String hotelSearchUrl) {
     }
 
     public record WhatsApp(boolean enabled, String baseUrl, String phoneNumberId, String accessToken,

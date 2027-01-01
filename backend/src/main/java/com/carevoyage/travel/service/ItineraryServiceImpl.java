@@ -14,6 +14,8 @@ import com.carevoyage.common.security.AuthUser;
 import com.carevoyage.common.util.Money;
 import com.carevoyage.common.web.PageResponse;
 import com.carevoyage.coordinator.service.CareTeam;
+import com.carevoyage.medicaldocument.entity.DocumentCategory;
+import com.carevoyage.medicaldocument.service.DocumentService;
 import com.carevoyage.notification.entity.NotificationType;
 import com.carevoyage.notification.service.LocalizedName;
 import com.carevoyage.notification.service.NotificationService;
@@ -68,17 +70,18 @@ public class ItineraryServiceImpl implements ItineraryService {
     private static final String ENTRIES = """
             SELECT * FROM (
                 SELECT 'SERVICE' AS kind, b.id, b.booking_type AS type, b.status, b.title, b.detail, b.starts_at, b.ends_at, NULL::date AS check_in, NULL::date AS check_out,
-                       b.from_place, b.to_place, NULL AS flight_number, NULL::int AS passengers, false AS wheelchair, NULL AS driver_name, NULL AS driver_phone, NULL AS vehicle,
+                       b.from_place, b.to_place, b.flight_number, NULL::int AS passengers, false AS wheelchair, NULL AS driver_name, NULL AS driver_phone, NULL AS vehicle,
                        b.provider_name, b.confirmation_code, b.amount_inr, b.requested_by_patient, b.partner_id, NULL::uuid AS accommodation_id, NULL AS address, NULL::int AS guests, false AS attendant,
+                       NULL::numeric AS latitude, NULL::numeric AS longitude, (SELECT d.id FROM medical_documents d WHERE d.id = b.document_id AND d.deleted_at IS NULL) AS document_id, NULL AS room_type,
                        COALESCE(b.starts_at, b.created_at + interval '100 years') AS sort_at
                 FROM travel_bookings b WHERE b.patient_id = :id
                 UNION ALL
                 SELECT 'TRANSPORT', t.id, t.transport_type, t.status, t.pickup_place || ' to ' || t.drop_place, NULL, t.pickup_at, NULL, NULL, NULL, t.pickup_place, t.drop_place, t.flight_number,
-                       t.passengers, t.wheelchair, t.driver_name, t.driver_phone, t.vehicle, NULL, NULL, t.amount_inr, t.requested_by_patient, t.partner_id, NULL, NULL, NULL, false, t.pickup_at
+                       t.passengers, t.wheelchair, t.driver_name, t.driver_phone, t.vehicle, NULL, NULL, t.amount_inr, t.requested_by_patient, t.partner_id, NULL, NULL, NULL, false, t.latitude, t.longitude, NULL, NULL, t.pickup_at
                 FROM transport_bookings t WHERE t.patient_id = :id
                 UNION ALL
                 SELECT 'STAY', s.id, 'STAY', s.status, a.name, a.city, NULL, NULL, s.check_in, s.check_out, NULL, NULL, NULL, NULL, a.wheelchair_accessible, NULL, NULL, NULL, a.name,
-                       s.confirmation_code, s.amount_inr, s.requested_by_patient, s.partner_id, a.id, a.address || ', ' || a.city, s.guests, s.attendant,
+                       s.confirmation_code, s.amount_inr, s.requested_by_patient, s.partner_id, a.id, a.address || ', ' || a.city, s.guests, s.attendant, a.latitude, a.longitude, NULL, s.room_type,
                        (s.check_in + time '14:00') AT TIME ZONE 'Asia/Kolkata'
                 FROM accommodation_bookings s JOIN accommodations a ON a.id = s.accommodation_id WHERE s.patient_id = :id
             ) e LEFT JOIN travel_partners p ON p.id = e.partner_id ORDER BY (e.status = 'CANCELLED'), e.sort_at""";
@@ -92,6 +95,8 @@ public class ItineraryServiceImpl implements ItineraryService {
     private final PatientProfileRepository patients;
     private final UserRepository users;
     private final List<BookingConnector> connectors;
+    private final MapService map;
+    private final DocumentService documents;
     private final JourneyService journey;
     private final CareTeam careTeam;
     private final AccessPolicy policy;
@@ -108,7 +113,7 @@ public class ItineraryServiceImpl implements ItineraryService {
         TravelItinerary i = itineraries.findByPatientId(patientId).orElseGet(TravelItinerary::new);
         List<ItineraryEntry> entries = jdbc.sql(ENTRIES).param("id", patientId).query(ItineraryServiceImpl::entry).list();
         BigDecimal total = entries.stream().filter(e -> e.status() != BookingStatus.REQUESTED && e.status() != BookingStatus.CANCELLED).map(ItineraryEntry::amountInr).reduce(BigDecimal.ZERO, BigDecimal::add);
-        return new ItineraryView(patientId, i.getArrivalDate(), i.getDepartureDate(), i.getDestinationCity(), i.getCompanions(), i.getStatus(), i.getNote(), entries, total, tourismCleared(patientId));
+        return new ItineraryView(patientId, i.getArrivalDate(), i.getDepartureDate(), i.getDestinationCity(), i.getCompanions(), i.getStatus(), i.getNote(), entries, total, tourismCleared(patientId), map.ofJourney(patientId));
     }
 
     /** Tours are possible only after a doctor allowed them in an assessment. */
@@ -150,7 +155,7 @@ public class ItineraryServiceImpl implements ItineraryService {
                 t.setPickupAt(r.startsAt());
                 t.setPickupPlace(r.fromPlace().trim());
                 t.setDropPlace(r.toPlace().trim());
-                t.setFlightNumber(StringUtils.hasText(r.flightNumber()) ? r.flightNumber().trim().toUpperCase(Locale.ROOT) : null);
+                t.setFlightNumber(flight(r.flightNumber()));
                 t.setPassengers(r.passengers() == null ? 1 : r.passengers());
                 t.setWheelchair(r.wheelchair());
                 t.setRequestedByPatient(true);
@@ -226,8 +231,9 @@ public class ItineraryServiceImpl implements ItineraryService {
         itineraries.saveAndFlush(i);
         PatientProfile patient = patient(patientId);
         // Early planning must not skip the medical steps in the patient's timeline
-        if (patient.getJourneyStage().compareTo(JourneyStage.CONFIRMATION) >= 0) {
-            journey.advance(patient, r.status() == ItineraryStatus.ARRIVED || r.status() == ItineraryStatus.COMPLETED ? JourneyStage.ARRIVAL : JourneyStage.TRAVEL_PLANNING,
+        journey.planTravel(patientId, r.arrivalDate(), r.departureDate());
+        if (!JourneyStage.PAYMENT.isAfter(journey.stageOf(patientId))) {
+            journey.advance(me, patient, r.status() == ItineraryStatus.ARRIVED || r.status() == ItineraryStatus.COMPLETED ? JourneyStage.ARRIVAL : JourneyStage.TRAVEL_PLANNING,
                     r.status() == ItineraryStatus.ARRIVED ? "Arrived in " + (i.getDestinationCity() == null ? "India" : i.getDestinationCity()) : "Your coordinator is planning the journey");
         }
         audit.record(me, "ITINERARY_SAVED", "travel_itinerary", i.getId(), patientId, previous + " -> " + r.status() + ", arrival " + r.arrivalDate() + ", departure " + r.departureDate());
@@ -261,6 +267,8 @@ public class ItineraryServiceImpl implements ItineraryService {
         b.setToPlace(r.toPlace());
         b.setAmountInr(r.amountInr());
         b.setPartnerId(activePartner(r.partnerId()));
+        b.setFlightNumber(flight(r.flightNumber()));
+        b.setDocumentId(travelDocument(patientId, r.documentId()));
         if (r.status() == BookingStatus.CONFIRMED && b.getStatus() != BookingStatus.CONFIRMED) {
             BookingConnector.Reservation reservation = connectors.stream().filter(c -> c.supports(r.type())).findFirst().orElseThrow().reserve(b);
             b.setSource(reservation.source());
@@ -288,8 +296,9 @@ public class ItineraryServiceImpl implements ItineraryService {
         t.setStatus(r.status());
         t.setPickupAt(r.pickupAt());
         t.setPickupPlace(r.pickupPlace().trim());
+        t.setPosition(r.position());
         t.setDropPlace(r.dropPlace().trim());
-        t.setFlightNumber(StringUtils.hasText(r.flightNumber()) ? r.flightNumber().trim().toUpperCase(Locale.ROOT) : null);
+        t.setFlightNumber(flight(r.flightNumber()));
         t.setPassengers(r.passengers());
         t.setWheelchair(r.wheelchair());
         t.setDriverName(r.driverName());
@@ -313,6 +322,7 @@ public class ItineraryServiceImpl implements ItineraryService {
         applyStay(s, r.accommodationId(), r.checkIn(), r.checkOut(), r.guests(), r.attendant(), r.nightlyRateInr());
         s.setStatus(r.status());
         s.setConfirmationCode(r.confirmationCode());
+        s.setRoomType(StringUtils.hasText(r.roomType()) ? r.roomType().trim() : null);
         s.setPartnerId(activePartner(r.partnerId()));
         stays.saveAndFlush(s);
         String name = accommodations.findById(s.getAccommodationId()).orElseThrow().getName();
@@ -345,6 +355,17 @@ public class ItineraryServiceImpl implements ItineraryService {
         if (partner != null && !partner.equals(previousPartner)) {
             users.findById(partners.findById(partner).orElseThrow().getUserId()).ifPresent(u -> notifications.notify(u, NotificationType.STAFF_BOOKING_ASSIGNED, "/travel-partner", title));
         }
+    }
+
+    private static String flight(String number) {
+        return StringUtils.hasText(number) ? number.trim().toUpperCase(Locale.ROOT) : null;
+    }
+
+    private UUID travelDocument(UUID patientId, UUID documentId) {
+        if (documentId != null && documents.ofPatient(patientId, DocumentCategory.TRAVEL).stream().noneMatch(d -> d.id().equals(documentId))) {
+            throw ApiException.badRequest("UNKNOWN_DOCUMENT", "Choose a travel document of this patient.");
+        }
+        return documentId;
     }
 
     private UUID activePartner(UUID partnerId) {
@@ -413,6 +434,7 @@ public class ItineraryServiceImpl implements ItineraryService {
                 rs.getString("detail"), Rows.instant(rs, "starts_at"), Rows.instant(rs, "ends_at"), Rows.date(rs, "check_in"), Rows.date(rs, "check_out"), rs.getString("from_place"), rs.getString("to_place"),
                 rs.getString("flight_number"), Rows.integer(rs, "passengers"), rs.getBoolean("wheelchair"), rs.getString("driver_name"), rs.getString("driver_phone"), rs.getString("vehicle"),
                 rs.getString("provider_name"), rs.getString("confirmation_code"), rs.getBigDecimal("amount_inr"), rs.getBoolean("requested_by_patient"), Rows.uuid(rs, "partner_id"),
-                rs.getString("company_name"), Rows.uuid(rs, "accommodation_id"), rs.getString("address"), Rows.integer(rs, "guests"), rs.getBoolean("attendant"));
+                rs.getString("company_name"), Rows.uuid(rs, "accommodation_id"), rs.getString("address"), Rows.integer(rs, "guests"), rs.getBoolean("attendant"), Rows.position(rs), Rows.uuid(rs, "document_id"),
+                rs.getString("room_type"));
     }
 }

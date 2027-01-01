@@ -1,6 +1,6 @@
 "use client";
 
-import { VideoIcon } from "lucide-react";
+import { CalendarPlusIcon, VideoIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { z } from "zod";
 import { ActionForm, ReasonDialog } from "@/components/form/action-form";
@@ -8,6 +8,7 @@ import { ChoiceField } from "@/components/form/choices";
 import { SiteLink } from "@/components/site/site-link";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
+import { MonthCalendar, type MonthEntry } from "@/components/workspace/month";
 import { Notice, PageHead, Panel } from "@/components/workspace/page";
 import { Empty, Loaded } from "@/components/workspace/state";
 import { useAction, useApi } from "@/hooks/use-api";
@@ -16,9 +17,28 @@ import { useLocale, useMessages } from "@/i18n/client";
 import { fill } from "@/i18n/text";
 import { api } from "@/lib/api";
 import { days, languageName, money } from "@/lib/format";
+import { saveToCalendar } from "@/services/calendar";
 import { joinConsultation } from "@/services/consultations";
 import type { AssessmentView, ConsultationView } from "@/types/api";
 import { PatientStatus, useTreatmentName } from "./shared";
+
+/** Tells the hospital which times suit better. A time that is booked already becomes free. */
+function OtherTimes({ consultation: c }: { consultation: ConsultationView }) {
+  const t = useMessages("patient").consultations;
+  const common = useMessages("common");
+  const booked = c.status === "SCHEDULED";
+  return (
+    <ReasonDialog
+      trigger={<Button variant="ghost">{booked ? t.move : t.otherTimes}</Button>}
+      title={t.otherTitle}
+      text={booked ? t.moveText : t.otherText}
+      label={t.otherLabel}
+      submit={common.send}
+      onSubmit={(reason) => api.post(`/patient/consultations/${c.id}/other-times`, { reason })}
+      done={t.otherDone}
+    />
+  );
+}
 
 function SlotChoice({ consultation: c }: { consultation: ConsultationView }) {
   const t = useMessages("patient").consultations;
@@ -31,17 +51,7 @@ function SlotChoice({ consultation: c }: { consultation: ConsultationView }) {
       onSubmit={(v) => api.post(`/patient/consultations/${c.id}/select-slot`, v)}
       submit={t.book}
       done={t.booked}
-      extra={
-        <ReasonDialog
-          trigger={<Button variant="ghost">{t.otherTimes}</Button>}
-          title={t.otherTitle}
-          text={t.otherText}
-          label={t.otherLabel}
-          submit={common.send}
-          onSubmit={(reason) => api.post(`/patient/consultations/${c.id}/other-times`, { reason })}
-          done={t.otherDone}
-        />
-      }
+      extra={<OtherTimes consultation={c} />}
     >
       {(form) => (
         <ChoiceField
@@ -115,15 +125,17 @@ function Consultation({ consultation: c }: { consultation: ConsultationView }) {
   const locale = useLocale();
   const when = useWhen();
   const treatment = useTreatmentName();
+  const event = useMessages("patient").stages.DOCTOR_CONSULTATION.title;
   const booked = c.status === "SCHEDULED" || c.status === "IN_PROGRESS";
+  const { scheduledStart: start, scheduledEnd: end } = c;
   return (
     <Panel>
       <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-3">
         <div>
-          <h2 className="font-heading text-xl font-medium text-navy-950">{treatment(c.treatmentSlug, c.treatmentName)}</h2>
+          <h2 className="font-heading text-xl font-medium text-ink-950">{treatment(c.treatmentSlug, c.treatmentName)}</h2>
           <p className="mt-1 text-sm leading-6 text-slate">
             {c.doctorName} ·{" "}
-            <SiteLink href={`/hospitals/${c.hospitalSlug}`} target="_blank" className="hover:text-teal-700 hover:underline">
+            <SiteLink href={`/hospitals/${c.hospitalSlug}`} target="_blank" className="hover:text-brand-700 hover:underline">
               {c.hospitalName}
             </SiteLink>
           </p>
@@ -133,7 +145,7 @@ function Consultation({ consultation: c }: { consultation: ConsultationView }) {
 
       {c.scheduledStart && c.status !== "PROPOSED" && (
         <p className="mt-5">
-          <span className="block font-heading text-2xl font-medium text-navy-950">{when.longDate(c.scheduledStart)}</span>
+          <span className="block font-heading text-2xl font-medium text-ink-950">{when.longDate(c.scheduledStart)}</span>
           <span className="mt-1 block text-slate">
             {when.time(c.scheduledStart)} – {when.time(c.scheduledEnd)} ({when.zone(c.scheduledStart)})
           </span>
@@ -165,6 +177,13 @@ function Consultation({ consultation: c }: { consultation: ConsultationView }) {
       {booked && (
         <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-3 border-t border-line pt-6">
           {c.joinable ? <JoinButton id={c.id} /> : c.joinableFrom && <p className="text-sm">{fill(t.joinFrom, { time: when.dateTime(c.joinableFrom) })}</p>}
+          {c.status === "SCHEDULED" && start && end && (
+            <Button variant="outline" onClick={() => saveToCalendar({ id: c.id, start, end, title: `CareVoyage: ${event}`, url: location.href })}>
+              <CalendarPlusIcon aria-hidden="true" />
+              {t.calendar}
+            </Button>
+          )}
+          {c.status === "SCHEDULED" && <OtherTimes consultation={c} />}
           {c.status === "SCHEDULED" && (
             <ReasonDialog
               trigger={<Button variant="ghost">{t.cancel}</Button>}
@@ -189,9 +208,18 @@ function Consultation({ consultation: c }: { consultation: ConsultationView }) {
 
 const ORDER: ConsultationView["status"][] = ["IN_PROGRESS", "PROPOSED", "SCHEDULED", "COMPLETED", "NO_SHOW", "CANCELLED"];
 
+/** Booked times, or the times the patient can choose from. Cancelled ones would only confuse. */
+const entries = (c: ConsultationView, name: string, time: (at: string) => string): MonthEntry[] =>
+  c.status === "PROPOSED"
+    ? c.offeredSlots.filter((s) => s.status === "OFFERED").map((s) => ({ at: s.startsAt, label: `${name}, ${time(s.startsAt)}`, target: c.id, open: true }))
+    : c.scheduledStart && c.status !== "CANCELLED"
+      ? [{ at: c.scheduledStart, label: `${name}, ${time(c.scheduledStart)}`, target: c.id }]
+      : [];
+
 export function Consultations() {
   const t = useMessages("patient").consultations;
   const when = useWhen();
+  const treatment = useTreatmentName();
   // The button for the video call appears by itself when its time has come
   const query = useApi<ConsultationView[]>("/patient/consultations", { refresh: 60_000 });
   return (
@@ -202,12 +230,19 @@ export function Consultations() {
           list.length === 0 ? (
             <Empty title={t.none} text={t.noneText} />
           ) : (
-            <div className="space-y-6">
-              {[...list]
-                .sort((a, b) => ORDER.indexOf(a.status) - ORDER.indexOf(b.status))
-                .map((c) => (
-                  <Consultation key={c.id} consultation={c} />
-                ))}
+            <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
+              <div className="space-y-6">
+                {[...list]
+                  .sort((a, b) => ORDER.indexOf(a.status) - ORDER.indexOf(b.status))
+                  .map((c) => (
+                    <div key={c.id} id={c.id} className="scroll-mt-24">
+                      <Consultation consultation={c} />
+                    </div>
+                  ))}
+              </div>
+              <Panel title={t.month} className="h-fit max-xl:order-first max-xl:max-w-md">
+                <MonthCalendar entries={list.flatMap((c) => entries(c, treatment(c.treatmentSlug, c.treatmentName), when.time))} />
+              </Panel>
             </div>
           )
         }

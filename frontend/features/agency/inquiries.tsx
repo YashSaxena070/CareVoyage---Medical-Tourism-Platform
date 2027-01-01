@@ -23,7 +23,7 @@ import type { InquiryChecklist, InquiryDetail, InquiryStatus, InquirySummary, Pa
 import { documentsSchema, hospitalsSchema } from "@/validations/agency";
 import { Checklist, missingLines } from "./checklist";
 import { ExtractionDialog } from "./extraction";
-import { IdentityState, useHospitals } from "./shared";
+import { IdentityState, ReviewButtons, useHospitals } from "./shared";
 
 const STATES: InquiryStatus[] = ["SUBMITTED", "DOCUMENTS_REQUIRED", "AWAITING_CONSENT", "READY_TO_FORWARD", "WITH_HOSPITAL", "CONSULTATION", "QUOTED", "ACCEPTED", "IN_TREATMENT", "COMPLETED", "CLOSED", "CANCELLED"];
 const LABELS: Partial<Record<InquiryStatus, string>> = { SUBMITTED: "New, please review", DOCUMENTS_REQUIRED: "Waiting for documents", CANCELLED: "Cancelled by the patient" };
@@ -189,7 +189,7 @@ export function InquiryView({ id }: { id: string }) {
             </PageHead>
             <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
               <div className="min-w-0 space-y-6">
-                <section className="rounded-xl bg-teal-50 p-5 ring-1 ring-teal-700/15 ring-inset sm:p-6">
+                <section className="rounded-xl bg-brand-50 p-5 ring-1 ring-brand-700/15 ring-inset sm:p-6">
                   <InquiryState status={s.status} />
                   <p className="mt-2 max-w-2xl leading-7">{NEXT[s.status]}</p>
                   {s.status === "READY_TO_FORWARD" && s.verificationStatus !== "VERIFIED" && (
@@ -212,7 +212,7 @@ export function InquiryView({ id }: { id: string }) {
                       label="Hospitals"
                       rows={inquiry.cases}
                       columns={[
-                        { head: "Hospital", cell: (c) => <Stacked main={<span className="font-semibold text-navy-950">{c.hospitalName}</span>} sub={c.city} /> },
+                        { head: "Hospital", cell: (c) => <Stacked main={<span className="font-semibold text-ink-950">{c.hospitalName}</span>} sub={c.city} /> },
                         { head: "Doctor", cell: (c) => c.doctorName ?? "–" },
                         { head: "Permission", cell: (c) => (c.consentActive ? "Given" : c.status === "PROPOSED" ? "Not yet" : "Ended") },
                         { head: "Forwarded", cell: (c) => (c.forwardedAt ? when.date(c.forwardedAt) : "–") },
@@ -244,8 +244,18 @@ export function InquiryView({ id }: { id: string }) {
                     </p>
                   </Panel>
                 )}
-                <Panel title="Documents" text="Chosen by the patient for this inquiry">
-                  <DocumentList documents={inquiry.documents} extra={(d) => <ExtractionDialog document={d} />} empty="No documents yet" />
+                <Panel title="Documents" text="Chosen by the patient for this inquiry. Hospitals only see accepted ones.">
+                  <DocumentList
+                    documents={inquiry.documents}
+                    reviews
+                    extra={(d) => (
+                      <>
+                        <ReviewButtons document={d} />
+                        <ExtractionDialog document={d} />
+                      </>
+                    )}
+                    empty="No documents yet"
+                  />
                 </Panel>
                 {list && (
                   <Panel title="Checklist" text="Papers that hospitals usually ask for with this treatment. The list looks at kinds and dates only.">

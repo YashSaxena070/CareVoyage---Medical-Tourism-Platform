@@ -2,6 +2,8 @@
 
 import { VideoIcon } from "lucide-react";
 import Link from "next/link";
+import type { ComponentProps } from "react";
+import type { FieldValues } from "react-hook-form";
 import { ActionButton, ConfirmButton, FormDialog, ReasonDialog } from "@/components/form/action-form";
 import { ChoiceField } from "@/components/form/choices";
 import { CheckboxField, SelectField, TextareaField, TextField } from "@/components/form/fields";
@@ -19,7 +21,7 @@ import { days, inr, languageName } from "@/lib/format";
 import { CONSULTATION_LANGUAGES, languageOptions, staffOptions } from "@/lib/labels";
 import { joinConsultation } from "@/services/consultations";
 import type { AssessmentView, ConsultationView } from "@/types/api";
-import { assessmentSchema, proposeSchema } from "@/validations/staff";
+import { assessmentSchema, proposeSchema, rescheduleSchema } from "@/validations/staff";
 import { CASE_API, type CareArea } from "./shared";
 import { SlotChoices } from "./slots";
 
@@ -28,6 +30,46 @@ const OUTCOMES = [
   { value: "FURTHER_TESTS_REQUIRED", label: "Further tests needed", hint: "A decision needs more results. A quotation stays provisional." },
   { value: "NOT_SUITABLE", label: "Not suitable", hint: "The treatment is not advisable. No quotation can be made." },
 ];
+
+/** The free times of a doctor, or the way to publish some. */
+function FreeTimes<T extends FieldValues>({ area, doctorId, ...field }: { area: CareArea; doctorId: string } & Pick<ComponentProps<typeof SlotChoices<T>>, "control" | "name" | "single">) {
+  return (
+    <SlotChoices
+      {...field}
+      path={area === "hospital" ? `/hospital/doctors/${doctorId}/slots` : "/doctor/slots"}
+      none={
+        <Button asChild variant="outline">
+          <Link href={area === "hospital" ? `/hospital/doctors/${doctorId}` : "/doctor/availability"}>Publish times</Link>
+        </Button>
+      }
+    />
+  );
+}
+
+/** Moves a booked call. The old time becomes free again. */
+function RescheduleDialog({ c, area }: { c: ConsultationView; area: CareArea }) {
+  const { errors } = useMessages("common");
+  return (
+    <FormDialog
+      wide
+      trigger={<Button variant="outline">Move to another time</Button>}
+      title="Move this consultation"
+      text="Speak with the patient first, if you can. The patient is told the new time and your reason, and can ask for other times."
+      schema={rescheduleSchema(errors)}
+      values={{ slotIds: [] as string[], reason: "" }}
+      onSubmit={(v) => api.post<ConsultationView>(`/${area}/consultations/${c.id}/reschedule`, { slotId: v.slotIds[0], reason: v.reason })}
+      submit="Move it"
+      done="The patient was informed of the new time"
+    >
+      {({ control }) => (
+        <>
+          <FreeTimes control={control} name="slotIds" area={area} doctorId={c.doctorId} single />
+          <TextareaField control={control} name="reason" label="Reason" rows={2} maxLength={400} />
+        </>
+      )}
+    </FormDialog>
+  );
+}
 
 /** "again" is for a second call after the first one took place. */
 export function ProposeDialog({ area, caseId, doctorId, language, again }: { area: CareArea; caseId: string; doctorId: string; language: string; again?: boolean }) {
@@ -46,16 +88,7 @@ export function ProposeDialog({ area, caseId, doctorId, language, again }: { are
     >
       {({ control }) => (
         <>
-          <SlotChoices
-            control={control}
-            name="slotIds"
-            path={area === "hospital" ? `/hospital/doctors/${doctorId}/slots` : "/doctor/slots"}
-            none={
-              <Button asChild variant="outline">
-                <Link href={area === "hospital" ? `/hospital/doctors/${doctorId}` : "/doctor/availability"}>Publish times</Link>
-              </Button>
-            }
-          />
+          <FreeTimes control={control} name="slotIds" area={area} doctorId={doctorId} />
           <SelectField control={control} name="language" label="Language of the consultation" options={languageOptions(CONSULTATION_LANGUAGES)} />
           <CheckboxField control={control} name="interpreterRequired" label="An interpreter joins the call" />
           <TextareaField control={control} name="noteToPatient" label="Message to the patient" optional={optional} rows={3} maxLength={600} />
@@ -180,7 +213,7 @@ export function ConsultationCard({ c, area, inCase }: { c: ConsultationView; are
   const when = useWhen();
   const open = c.status === "PROPOSED" || c.status === "SCHEDULED";
   return (
-    <article className="rounded-xl border border-line bg-white p-5 sm:p-6">
+    <article className="sheet rounded-3xl p-5 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
         <div className="min-w-0">
           <h3 className="font-heading text-xl leading-snug font-medium">
@@ -208,6 +241,7 @@ export function ConsultationCard({ c, area, inCase }: { c: ConsultationView; are
             <Link href={`/${area}/cases/${c.caseId}`}>Open the case</Link>
           </Button>
         )}
+        {c.status === "SCHEDULED" && <RescheduleDialog c={c} area={area} />}
         {open && (
           <ReasonDialog
             trigger={<Button variant="ghost">Cancel the consultation</Button>}

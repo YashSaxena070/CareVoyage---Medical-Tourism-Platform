@@ -9,13 +9,14 @@ import { Button } from "@/components/ui/button";
 import { PageHead, Panel } from "@/components/workspace/page";
 import { endVisit, useAccount, useReloadAccount } from "@/components/workspace/session";
 import { Loaded } from "@/components/workspace/state";
+import { SwitchRow } from "@/components/workspace/switch-row";
 import { MfaSetup } from "@/features/auth/mfa-setup";
-import { useApi } from "@/hooks/use-api";
+import { useAction, useApi } from "@/hooks/use-api";
 import { useWhen } from "@/hooks/use-when";
 import { useMessages } from "@/i18n/client";
 import { fill } from "@/i18n/text";
 import { api } from "@/lib/api";
-import type { SessionView } from "@/types/api";
+import type { EmailChoices, NotificationTopic, SessionView } from "@/types/api";
 import { changePasswordSchema } from "@/validations/auth";
 import { text } from "@/validations/common";
 
@@ -135,9 +136,9 @@ function Sessions() {
                 const Icon = phone ? SmartphoneIcon : MonitorIcon;
                 return (
                   <li key={s.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3.5">
-                    <Icon className="size-5 shrink-0 text-teal-600" aria-hidden="true" />
+                    <Icon className="size-5 shrink-0 text-brand-600" aria-hidden="true" />
                     <div className="min-w-48 flex-1">
-                      <p className="font-medium text-navy-950">{device(s.userAgent)}</p>
+                      <p className="font-medium text-ink-950">{device(s.userAgent)}</p>
                       <p className="text-sm text-slate">
                         {s.current ? t.thisDevice : fill(t.signedIn, { date: when.dateTime(s.signedInAt) })}
                         {s.ipAddress && (
@@ -163,6 +164,37 @@ function Sessions() {
   );
 }
 
+/** Messages about the account and the safety of the patient are always sent. */
+function Emails() {
+  const t = useMessages("workspace").account;
+  const query = useApi<EmailChoices>("/notifications/email-choices");
+  const save = useAction((emailOff: NotificationTopic[]) => api.put<EmailChoices>("/notifications/email-choices", { emailOff }), { done: t.emailsSaved });
+  return (
+    <div id="emails" className="scroll-mt-24">
+      <Panel title={t.emailsTitle} text={t.emailsText}>
+        <Loaded query={query}>
+          {({ topics, emailOff }) => {
+            const off = save.isPending ? save.variables : emailOff;
+            return (
+              <div className="divide-y divide-line">
+                {topics.map((topic) => (
+                  <SwitchRow
+                    key={topic}
+                    title={t.topics[topic as keyof typeof t.topics]}
+                    on={!off.includes(topic)}
+                    disabled={save.isPending}
+                    onChange={(on) => save.mutate(on ? emailOff.filter((x) => x !== topic) : [...emailOff, topic])}
+                  />
+                ))}
+              </div>
+            );
+          }}
+        </Loaded>
+      </Panel>
+    </div>
+  );
+}
+
 export function Account() {
   const t = useMessages("workspace").account;
   const account = useAccount();
@@ -172,6 +204,7 @@ export function Account() {
       <div className="max-w-4xl space-y-6">
         <Password />
         <SecondStep />
+        <Emails />
         <Sessions />
       </div>
     </>

@@ -4,6 +4,7 @@ import { PageIntro, Section } from "@/components/site/section";
 import { one } from "@/components/site/results";
 import { Button } from "@/components/ui/button";
 import { LeadForm } from "@/features/leads/lead-form";
+import { modelOf } from "@/features/organ/atlas";
 import { MessagesProvider } from "@/i18n/client";
 import { specialtyName, treatmentName } from "@/i18n/names";
 import { getCountries, getDoctors, getHospitals, getTreatments, getVisitor } from "@/lib/server/catalogue";
@@ -22,39 +23,46 @@ export default async function ConsultationPage({ searchParams }: PageProps<"/con
     getDictionary(), getLocale(), getCountries(), getVisitor(), getTreatments(), hospital ? getHospitals({ size: 60 }) : null, doctor ? getDoctors({ size: 60 }) : null,
   ]);
   const about = hospitals?.items.find((h) => h.slug === hospital)?.name ?? doctors?.items.find((d) => d.slug === doctor)?.fullName;
+  const wantedCard = treatments.items.find((x) => x.slug === wanted);
   return (
     <>
-      <PageIntro title={t.consultationTitle} text={t.consultationText} />
-      <Section className="pt-12 md:pt-16">
-        <div className="grid gap-16 lg:grid-cols-[1.5fr_0.9fr]">
-          <MessagesProvider locale={locale} messages={{ contact: t }}>
-            <LeadForm
-              type="CONSULTATION"
-              treatments={treatments.items.map((x) => ({ value: x.slug, label: treatmentName(catalogue, x.slug, x.name), hint: specialtyName(catalogue, x.specialtySlug, x.specialtyName), keywords: [x.name] }))}
-              countries={countries.map((c) => c.code)}
-              country={visitor.country}
-              treatment={treatments.items.find((x) => x.slug === wanted)?.slug}
-              about={about}
-            />
-          </MessagesProvider>
-          <aside className="space-y-6">
-            <div className="rounded-2xl bg-mist p-7">
-              <h2 className="text-lg font-semibold">{t.accountTitle}</h2>
-              <p className="mt-2 leading-7 text-slate">{t.accountText}</p>
-              <Button asChild variant="outline" className="mt-5 bg-white">
+      <PageIntro title={t.consultationTitle} text={t.consultationText} model={wantedCard ? modelOf(wantedCard.specialtySlug, wantedCard.slug) : "heart"} />
+      <Section className="pt-10 md:pt-14">
+        <div className="grid gap-x-10 gap-y-12 lg:grid-cols-[1.55fr_0.85fr]">
+          <div className="sheet rounded-[2rem] p-6 shadow-float sm:p-10">
+            <MessagesProvider locale={locale} messages={{ contact: t }}>
+              <LeadForm
+                type="CONSULTATION"
+                treatments={treatments.items.map((x) => ({ value: x.slug, label: treatmentName(catalogue, x.slug, x.name), hint: specialtyName(catalogue, x.specialtySlug, x.specialtyName), keywords: [x.name] }))}
+                countries={countries.map((c) => c.code)}
+                country={visitor.country}
+                treatment={wantedCard?.slug}
+                about={about}
+              />
+            </MessagesProvider>
+          </div>
+          <aside className="space-y-4 lg:sticky lg:top-24 lg:self-start">
+            <div className="window p-7 sm:p-8">
+              <h2 className="display text-2xl">{t.accountTitle}</h2>
+              <p className="mt-3 leading-7 text-ink-800">{t.accountText}</p>
+              <Button asChild variant="outline" className="mt-6">
                 <Link href="/register">{common.actions.register}</Link>
               </Button>
             </div>
-            <ol className="relative space-y-5 px-1">
-              <span aria-hidden="true" className="absolute start-[0.5625rem] top-2 bottom-6 w-0.5 bg-teal-100" />
-              {how.steps.slice(0, 4).map((s) => (
-                <li key={s.title} className="relative ps-8">
-                  <span aria-hidden="true" className="absolute start-0 top-1.5 size-3 rounded-full border-2 border-teal-600 bg-white" />
-                  <p className="font-semibold">{s.title}</p>
-                  <p className="leading-6 text-slate">{s.text}</p>
-                </li>
-              ))}
-            </ol>
+            <div className="timeline px-2 ps-11!">
+              <div aria-hidden="true" className="timeline-line start-3! inset-y-3!">
+                <span className="fill" />
+                <span className="dot" />
+              </div>
+              <ol className="gap-6! pt-2">
+                {how.steps.slice(0, 4).map((s) => (
+                  <li key={s.title}>
+                    <p className="font-medium text-ink-950">{s.title}</p>
+                    <p className="mt-0.5 leading-6 text-slate">{s.text}</p>
+                  </li>
+                ))}
+              </ol>
+            </div>
           </aside>
         </div>
       </Section>

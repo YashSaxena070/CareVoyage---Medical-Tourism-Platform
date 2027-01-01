@@ -40,10 +40,10 @@ export function BarList({ rows, empty = "Nothing in this period" }: { rows: BarR
       {rows.map((r) => (
         <li key={r.key} className="text-sm">
           <p className="flex items-baseline justify-between gap-4">
-            <span className="min-w-0 text-navy-900">{r.label}</span>
+            <span className="min-w-0 text-ink-900">{r.label}</span>
             <span className="shrink-0">
               {r.hint && <span className="me-3 text-slate">{r.hint}</span>}
-              <span className="font-semibold text-navy-950 tabular-nums">{number(r.value)}</span>
+              <span className="font-semibold text-ink-950 tabular-nums">{number(r.value)}</span>
             </span>
           </p>
           <div aria-hidden="true" className="mt-1.5 h-2.5 border-s border-chart-muted">
@@ -88,8 +88,8 @@ export function ColumnChart<T extends object>({ label, rows, value, tick, title,
               const row = active ? (payload?.[0]?.payload as T | undefined) : undefined;
               if (!row) return null;
               return (
-                <div className="rounded-lg border border-line bg-white px-3.5 py-2.5 text-sm shadow-lg">
-                  <p className="font-semibold text-navy-950 tabular-nums">{format(value(row))}</p>
+                <div className="rounded-2xl border border-line bg-white px-3.5 py-2.5 text-sm shadow-lg">
+                  <p className="font-semibold text-ink-950 tabular-nums">{format(value(row))}</p>
                   <p className="text-slate">{title(row)}</p>
                 </div>
               );

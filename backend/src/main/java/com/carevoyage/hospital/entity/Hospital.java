@@ -1,14 +1,11 @@
 package com.carevoyage.hospital.entity;
 
 import com.carevoyage.common.entity.BaseEntity;
+import com.carevoyage.common.geo.GeoPoint;
 import com.carevoyage.treatment.entity.Specialty;
 
-import lombok.Getter;
-import lombok.Setter;
-import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.type.SqlTypes;
-
 import jakarta.persistence.Column;
+import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -16,6 +13,11 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.JoinTable;
 import jakarta.persistence.ManyToMany;
 import jakarta.persistence.Table;
+import lombok.Getter;
+import lombok.Setter;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -42,6 +44,9 @@ public class Hospital extends BaseEntity {
     private Integer bedCount;
     private String nearestAirport;
     private Integer airportDistanceKm;
+
+    @Embedded
+    private GeoPoint position;
 
     @JdbcTypeCode(SqlTypes.ARRAY)
     private List<String> facilities = new ArrayList<>();

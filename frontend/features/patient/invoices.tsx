@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { FormError, useErrorText } from "@/components/form/fields";
 import { Button } from "@/components/ui/button";
@@ -13,17 +13,20 @@ import { useAccount } from "@/components/workspace/session";
 import { Amount, InvoiceSheet, PdfButton } from "@/components/workspace/sheets";
 import { Empty, Loaded } from "@/components/workspace/state";
 import { useApi, useRefresh } from "@/hooks/use-api";
+import { useUrlState } from "@/hooks/use-url-state";
 import { useWhen } from "@/hooks/use-when";
 import { useLocale, useMessages } from "@/i18n/client";
 import { rateSource } from "@/i18n/names";
 import { fill } from "@/i18n/text";
 import { api } from "@/lib/api";
 import { currencyName, joined, money, rateText } from "@/lib/format";
-import { openCheckout } from "@/services/checkout";
-import type { InvoiceView, PageResponse, PatientProfileView, PaymentOrder, PaymentView, RateView } from "@/types/api";
+import { loadCheckout, openCheckout } from "@/services/checkout";
+import type { InvoiceView, PageResponse, PatientProfileView, PaymentOption, PaymentOrder, PaymentProvider, PaymentStatus, PaymentView } from "@/types/api";
 import { PatientStatus } from "./shared";
 
-/** First the currency, then the exact amount, then the provider. Nothing is charged before the last step. */
+const PROVIDERS: Record<PaymentProvider, string> = { RAZORPAY: "Razorpay", STRIPE: "Stripe", SANDBOX: "CareVoyage Test", OFFLINE: "CareVoyage" };
+
+/** First the currency and the provider, then the exact amount, then the page of the provider. Nothing is charged before the last step. */
 function PayDialog({ invoice }: { invoice: InvoiceView }) {
   const t = useMessages("patient").invoices;
   const common = useMessages("common");
@@ -32,13 +35,19 @@ function PayDialog({ invoice }: { invoice: InvoiceView }) {
   const refresh = useRefresh();
   const errorText = useErrorText();
   const profile = useApi<PatientProfileView>("/patient/profile");
-  const currencies = useApi<RateView[]>("/public/currencies");
+  const options = useApi<PaymentOption[]>("/patient/payment-options");
   const [open, setOpen] = useState(false);
   const [chosen, setChosen] = useState("");
+  const [wanted, setWanted] = useState("");
   const [order, setOrder] = useState<PaymentOrder | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const currency = chosen || profile.data?.preferredCurrency || "INR";
+  const find = (code?: string) => options.data?.find((o) => o.currency === code);
+  const option = find(chosen) ?? find(profile.data?.preferredCurrency) ?? find("INR") ?? options.data?.[0];
+  const providers = option?.providers ?? [];
+  const provider = providers.find((p) => p === wanted) ?? providers[0];
+  // Sending the same request twice must not start two payments. Another choice or a new attempt gets a new key
+  const request = useRef({ choice: "", key: "" });
 
   const attempt = async (step: () => Promise<void>) => {
     setBusy(true);
@@ -53,19 +62,37 @@ function PayDialog({ invoice }: { invoice: InvoiceView }) {
   };
   const finish = async (payment: PaymentView | null) => {
     await refresh();
+    setOpen(!payment || payment.status === "FAILED");
     if (!payment) return;
     if (payment.status === "FAILED") {
+      request.current.choice = "";
       setOrder(null);
       setError(t.failed);
       return;
     }
-    setOpen(false);
     if (payment.status === "CAPTURED") toast.success(t.paid);
     else toast.info(t.processing);
   };
-  const prepare = () => attempt(async () => setOrder(await api.post<PaymentOrder>(`/patient/invoices/${invoice.id}/pay`, { currency })));
+  const prepare = () =>
+    attempt(async () => {
+      const body = { currency: option!.currency, provider };
+      const choice = JSON.stringify(body);
+      if (request.current.choice !== choice) request.current = { choice, key: crypto.randomUUID() };
+      setOrder(await api.post<PaymentOrder>(`/patient/invoices/${invoice.id}/pay`, body, { headers: { "Idempotency-Key": request.current.key } }));
+    });
   const test = (success: boolean) => attempt(async () => finish(await api.post<PaymentView>(`/patient/payments/${order!.paymentId}/sandbox`, { success })));
-  const real = () => attempt(async () => finish(await openCheckout(order!, { name: account.fullName, email: account.email })));
+  const real = () =>
+    attempt(async () => {
+      await loadCheckout();
+      // The window of the provider lies above the page. This dialog would keep every click away from it, so it closes first
+      setOpen(false);
+      try {
+        await finish(await openCheckout(order!, { name: account.fullName, email: account.email }));
+      } catch (e) {
+        setOpen(true);
+        throw e;
+      }
+    });
 
   return (
     <Dialog
@@ -86,8 +113,8 @@ function PayDialog({ invoice }: { invoice: InvoiceView }) {
         </DialogHeader>
         {order ? (
           <div className="space-y-5">
-            <div className="rounded-lg bg-teal-50 px-5 py-4">
-              <p className="font-heading text-2xl font-medium text-navy-950">{fill(t.charge, { amount: money(order.amount, order.currency, locale) })}</p>
+            <div className="rounded-lg bg-brand-50 px-5 py-4">
+              <p className="font-heading text-2xl font-medium text-ink-950">{fill(t.charge, { amount: money(order.amount, order.currency, locale) })}</p>
               {order.currency !== "INR" && (
                 <p className="mt-1 text-sm leading-6 text-slate">
                   {fill(t.chargeRate, { inr: money(order.amountInr, "INR", locale), rate: rateText(order.currency, order.rate.rate, locale), provider: rateSource(common, order.rate.provider) })}
@@ -106,6 +133,13 @@ function PayDialog({ invoice }: { invoice: InvoiceView }) {
                     {t.testFailure}
                   </Button>
                 </div>
+              </>
+            ) : order.checkoutUrl ? (
+              <>
+                <p className="text-sm leading-6 text-slate">{fill(t.leave, { provider: PROVIDERS[order.provider] })}</p>
+                <Button asChild size="lg">
+                  <a href={order.checkoutUrl}>{t.toProvider}</a>
+                </Button>
               </>
             ) : (
               <Button size="lg" disabled={busy} onClick={real}>
@@ -127,16 +161,31 @@ function PayDialog({ invoice }: { invoice: InvoiceView }) {
               <label htmlFor="pay-currency" className="mb-1.5 block text-sm font-medium">
                 {t.currency}
               </label>
-              <NativeSelect id="pay-currency" className="w-full" value={currency} onChange={(e) => setChosen(e.target.value)}>
-                {(currencies.data ?? []).map((r) => (
-                  <NativeSelectOption key={r.currency} value={r.currency}>
-                    {joined([r.currency, currencyName(r.currency, locale)], locale)}
+              <NativeSelect id="pay-currency" className="w-full" value={option?.currency ?? ""} onChange={(e) => setChosen(e.target.value)}>
+                {(options.data ?? []).map((o) => (
+                  <NativeSelectOption key={o.currency} value={o.currency}>
+                    {joined([o.currency, currencyName(o.currency, locale)], locale)}
                   </NativeSelectOption>
                 ))}
               </NativeSelect>
             </div>
+            {providers.length > 1 && (
+              <div>
+                <label htmlFor="pay-provider" className="mb-1.5 block text-sm font-medium">
+                  {t.provider}
+                </label>
+                <NativeSelect id="pay-provider" className="w-full" value={provider} onChange={(e) => setWanted(e.target.value)}>
+                  {providers.map((p) => (
+                    <NativeSelectOption key={p} value={p}>
+                      {PROVIDERS[p]}
+                    </NativeSelectOption>
+                  ))}
+                </NativeSelect>
+              </div>
+            )}
+            {options.data?.length === 0 && <Notice tone="warn">{common.errors.codes.GATEWAY_NOT_CONNECTED}</Notice>}
             <div className="flex flex-wrap gap-2">
-              <Button type="submit" disabled={busy || !currencies.data}>
+              <Button type="submit" disabled={busy || !option}>
                 {busy && <Spinner />}
                 {t.next}
               </Button>
@@ -179,6 +228,7 @@ function Payments({ invoiceId }: { invoiceId?: string }) {
                   <span className="block">
                     {p.amount !== null && p.currency !== "INR" ? money(p.amount, p.currency, locale) : money(p.amountInr, "INR", locale)}
                     {p.refundedInr > 0 && <span className="block text-slate">{fill(t.refunded, { amount: money(p.refundedInr, "INR", locale) })}</span>}
+                    {p.refundPending && <span className="block text-slate">{t.refunding}</span>}
                   </span>
                 ),
               },
@@ -238,10 +288,42 @@ export function Invoices() {
   );
 }
 
+/** The payment page of a provider leads back to the invoice. Whether the money has arrived is asked at the provider, not read from the address. */
+function useReturnFromProvider() {
+  const t = useMessages("patient").invoices;
+  const url = useUrlState();
+  const refresh = useRefresh();
+  const errorText = useErrorText();
+  const asked = useRef("");
+  const payment = url.get("payment");
+  useEffect(() => {
+    if (!payment || asked.current === payment) return;
+    asked.current = payment;
+    const left = url.get("cancelled") === "1";
+    const say: Record<PaymentStatus, () => void> = {
+      CAPTURED: () => toast.success(t.paid),
+      FAILED: () => toast.error(t.failed),
+      CREATED: () => toast.info(left ? t.left : t.processing),
+      AUTHORIZED: () => toast.info(t.processing),
+      PARTIALLY_REFUNDED: () => {},
+      REFUNDED: () => {},
+    };
+    api
+      .post<PaymentView>(`/patient/payments/${encodeURIComponent(payment)}/refresh`)
+      .then(async (p) => {
+        await refresh();
+        say[p.status]();
+      })
+      .catch((e) => toast.error(errorText(e)))
+      .finally(() => url.set({ payment: "", cancelled: "" }));
+  });
+}
+
 export function InvoiceDetail({ id }: { id: string }) {
   const t = useMessages("patient").invoices;
   const types = useMessages("workspace").invoiceTypes;
   const when = useWhen();
+  useReturnFromProvider();
   const query = useApi<InvoiceView>(`/invoices/${id}`, { refresh: 30_000 });
   return (
     <Loaded query={query}>

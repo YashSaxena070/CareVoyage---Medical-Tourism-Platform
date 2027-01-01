@@ -27,9 +27,9 @@ export function ExplainComparison({ treatment, country, currency, hospital, comp
 
   if (state.result) {
     return (
-      <div className="basis-full rounded-xl bg-mist p-6">
-        <p className="max-w-[68ch] leading-7 whitespace-pre-line">{state.result.text}</p>
-        <p className="mt-4 text-sm text-slate">
+      <div className="window enter-sharp basis-full p-7 sm:p-9">
+        <p className="max-w-[68ch] text-lg leading-8 whitespace-pre-line">{state.result.text}</p>
+        <p className="mt-5 text-sm text-ink-800">
           {state.result.generated && `${assistant.generated}. `}
           {assistant.notice}
         </p>
@@ -38,7 +38,7 @@ export function ExplainComparison({ treatment, country, currency, hospital, comp
   }
   return (
     <div>
-      <Button variant="outline" onClick={load} disabled={state.pending}>
+      <Button variant="outline" size="lg" onClick={load} disabled={state.pending}>
         {state.pending ? <Spinner /> : <SparkleIcon aria-hidden="true" />}
         {state.pending ? t.explaining : t.explain}
       </Button>

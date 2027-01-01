@@ -2,13 +2,13 @@ package com.carevoyage.medicaldocument.entity;
 
 import com.carevoyage.common.entity.BaseEntity;
 
-import lombok.Getter;
-import lombok.Setter;
-
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
+import lombok.Getter;
+import lombok.Setter;
+
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.UUID;
@@ -39,4 +39,14 @@ public class MedicalDocument extends BaseEntity {
     private Instant deletedAt;
     private UUID deletedBy;
     private Instant purgedAt;
+    /** Unknown for pictures and for files that could not be read. */
+    private Integer pageCount;
+
+    @Enumerated(EnumType.STRING)
+    private DocumentReviewStatus reviewStatus = DocumentReviewStatus.PENDING;
+    private String reviewReason;
+    private UUID reviewedBy;
+    private Instant reviewedAt;
+    /** The rejected document that this one was sent for. */
+    private UUID replacesId;
 }

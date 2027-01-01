@@ -55,7 +55,7 @@ export function Roles() {
               <Notice className="mb-6">
                 You can switch a permission off and on again. A dash marks one that is off. An empty field is never possible: only doctors do clinical work, and travel partners never see medical records.
               </Notice>
-              <div className="relative overflow-x-auto rounded-xl border border-line bg-white">
+              <div className="relative overflow-x-auto sheet rounded-3xl">
                 <table className="w-full min-w-225 text-sm">
                   <thead>
                     <tr className="border-b border-line bg-mist align-top">
@@ -63,7 +63,7 @@ export function Roles() {
                         Permission
                       </th>
                       {sorted.map((r) => (
-                        <th key={r.code} scope="col" className="w-32 px-2 py-4 text-center font-semibold text-navy-950">
+                        <th key={r.code} scope="col" className="w-32 px-2 py-4 text-center font-semibold text-ink-950">
                           <span className="block leading-5">{ROLE_NAMES[r.code]}</span>
                           <span className="mt-0.5 mb-2.5 block font-normal text-slate">{r.mfaRequired ? "Second step" : "Password only"}</span>
                           {r.available.length > 1 && <ChangeDialog role={r} permissions={permissions} />}
@@ -74,14 +74,14 @@ export function Roles() {
                   <tbody className="divide-y divide-line">
                     {permissions.map((p) => (
                       <tr key={p.code}>
-                        <th scope="row" className="px-4 py-3 text-start font-normal text-navy-900 sm:ps-6">
+                        <th scope="row" className="px-4 py-3 text-start font-normal text-ink-900 sm:ps-6">
                           {p.description}
                         </th>
                         {sorted.map((r) => (
                           <td key={r.code} className="px-2 py-3 text-center">
                             {r.permissions.includes(p.code) ? (
                               <>
-                                <CheckIcon className="mx-auto size-4 text-teal-700" aria-hidden="true" />
+                                <CheckIcon className="mx-auto size-4 text-brand-700" aria-hidden="true" />
                                 <span className="sr-only">Yes</span>
                               </>
                             ) : r.available.includes(p.code) ? (

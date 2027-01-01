@@ -1,0 +1,358 @@
+/*
+ * Movement of the website. Nothing depends on it: elements start hidden only while scripts run, on a screen, and when
+ * the visitor did not ask for less motion. The component Motion adds data-shown as soon as an element is in view.
+ */
+@keyframes unfold {
+  from {
+    opacity: 0;
+    transform: perspective(40rem) translateY(0.55em) rotateX(-82deg);
+  }
+}
+@keyframes come-near {
+  from {
+    opacity: 0;
+    transform: scale(1.08);
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(1.5rem);
+  }
+}
+@keyframes sharpen {
+  from {
+    opacity: 0;
+    filter: blur(14px);
+    transform: translateY(0.75rem) scale(0.98);
+  }
+}
+@keyframes journey-draw {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes grow-across {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes bob {
+  50% {
+    transform: translateY(-0.6rem);
+  }
+}
+@keyframes orbit {
+  to {
+    rotate: 360deg;
+  }
+}
+@keyframes ripple {
+  from {
+    opacity: 0.75;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: 0;
+    transform: scale(2.6);
+  }
+}
+@keyframes drift {
+  50% {
+    transform: translate(6%, -5%) scale(1.14);
+  }
+}
+@keyframes sheen {
+  from {
+    transform: translateX(-120%) skewX(-18deg);
+  }
+  to {
+    transform: translateX(320%) skewX(-18deg);
+  }
+}
+@keyframes sweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(500%);
+  }
+}
+@keyframes sweep-back {
+  from {
+    transform: translateX(20%);
+  }
+  to {
+    transform: translateX(-100%);
+  }
+}
+@keyframes fill-word {
+  from {
+    opacity: 0.18;
+  }
+}
+@keyframes slide-by {
+  from {
+    translate: calc(var(--from, 0%) * var(--dir)) 0;
+  }
+  to {
+    translate: calc(var(--to, -30%) * var(--dir)) 0;
+  }
+}
+@keyframes fly-along {
+  from {
+    opacity: 0;
+    offset-distance: 2%;
+  }
+  14%,
+  84% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    offset-distance: 98%;
+  }
+}
+@keyframes lift {
+  from {
+    translate: 0 var(--lift, 4rem);
+  }
+  to {
+    translate: 0 calc(var(--lift, 4rem) * -1);
+  }
+}
+@keyframes come-closer {
+  from {
+    scale: 0.92;
+  }
+}
+@keyframes step-back {
+  to {
+    scale: 0.93;
+    filter: brightness(0.94);
+  }
+}
+
+@layer components {
+  /* The words of a heading, see the component Words */
+  .word {
+    display: inline-block;
+    transform-origin: 50% 100%;
+  }
+  .journey-draw {
+    transform-origin: top;
+    animation: journey-draw 0.9s var(--ease-out) 0.15s backwards;
+  }
+  /* Bars grow from their start, also in right-to-left languages */
+  .grow-across {
+    transform-origin: left;
+    animation: grow-across 1.1s var(--ease-out) backwards;
+
+    [dir="rtl"] & {
+      transform-origin: right;
+    }
+  }
+  .orbit {
+    animation: orbit var(--round, 60s) linear infinite;
+  }
+  .bob {
+    animation: bob 7s ease-in-out infinite;
+  }
+  .drift {
+    animation: drift 22s ease-in-out infinite;
+  }
+  /* Follows its offset-path again and again, like a plane on its route */
+  .fly-along {
+    offset-rotate: auto;
+    offset-distance: 50%;
+    animation: fly-along 6s cubic-bezier(0.45, 0.05, 0.4, 1) infinite;
+  }
+
+  /* Cards lean towards the pointer, and a light follows it. Motion sets the variables. */
+  [data-tilt] {
+    transform: perspective(60rem) rotateX(calc(var(--lean-y, 0) * -5deg)) rotateY(calc(var(--lean-x, 0) * 6deg));
+    transition: transform 0.5s var(--ease-out), box-shadow 0.4s;
+  }
+  [data-tilt][data-near] {
+    transition-duration: 0.12s, 0.4s;
+  }
+  [data-tilt] > .spotlight {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: inherit;
+    background: radial-gradient(22rem circle at var(--light-x, 50%) var(--light-y, 0%), rgb(143 107 255 / 0.16), transparent 65%);
+    opacity: 0;
+    transition: opacity 0.4s;
+    pointer-events: none;
+  }
+  [data-tilt][data-near] > .spotlight {
+    opacity: 1;
+  }
+}
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  /* At the top of a page, without waiting for a script */
+  .enter-words .word {
+    animation: unfold 0.95s var(--ease-out) backwards;
+    animation-delay: calc(var(--w, 0) * 42ms);
+  }
+  .enter {
+    animation: rise 1s var(--ease-out) backwards;
+    animation-delay: calc(0.25s + var(--i, 0) * 90ms);
+  }
+  .enter-near {
+    animation: come-near 1.8s var(--ease-out) backwards;
+  }
+  .enter-sharp {
+    animation: sharpen 1.1s var(--ease-out) backwards;
+    animation-delay: calc(0.15s + var(--i, 0) * 90ms);
+  }
+}
+
+@media screen and (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  [data-reveal]:not([data-reveal="list"], [data-reveal="words"]),
+  [data-reveal="list"] > *,
+  [data-reveal="words"] .word {
+    transition: opacity 0.9s var(--ease-out), transform 1.1s var(--ease-out), filter 0.9s var(--ease-out);
+    transition-delay: calc(var(--i, 0) * 85ms + var(--w, 0) * 38ms);
+  }
+  [data-reveal="list"] > :nth-child(4n + 2) {
+    --i: 1;
+  }
+  [data-reveal="list"] > :nth-child(4n + 3) {
+    --i: 2;
+  }
+  [data-reveal="list"] > :nth-child(4n + 4) {
+    --i: 3;
+  }
+
+  [data-reveal]:not([data-shown], [data-reveal="list"], [data-reveal="words"]),
+  [data-reveal="list"]:not([data-shown]) > * {
+    opacity: 0;
+    transform: translateY(2.75rem);
+  }
+  [data-reveal="sharp"]:not([data-shown]) {
+    filter: blur(14px);
+    transform: translateY(1rem) scale(0.98);
+  }
+  [data-reveal="zoom"]:not([data-shown]) {
+    transform: scale(0.93);
+  }
+  /* Bars of a chart grow once. They never depend on the scroll position, because a half-drawn bar would be a wrong number. */
+  [data-reveal="bars"] {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  [data-reveal="bars"] .bar {
+    transform-origin: left;
+    transition: transform 1.2s var(--ease-out);
+
+    [dir="rtl"] & {
+      transform-origin: right;
+    }
+  }
+  [data-reveal="bars"]:not([data-shown]) .bar {
+    transform: scaleX(0);
+  }
+  [data-reveal="words"]:not([data-shown]) .word {
+    opacity: 0;
+    transform: perspective(40rem) translateY(0.55em) rotateX(-82deg);
+  }
+
+  /* If the page never starts, everything shows after a moment, see lib/early-input.ts */
+  html[data-plain] :is([data-reveal], [data-reveal="list"] > *, [data-reveal="words"] .word, [data-reveal="bars"] .bar) {
+    opacity: 1 !important;
+    filter: none !important;
+    transform: none !important;
+  }
+}
+
+/* Movement that follows the scroll position. Browsers without it show the finished state. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .fill-words {
+      view-timeline: --fill block;
+    }
+    .fill-words .word {
+      animation: fill-word linear both;
+      animation-timeline: --fill;
+      animation-range: cover calc(18% + var(--w) / var(--words) * 34%) cover calc(24% + var(--w) / var(--words) * 34%);
+    }
+    .slide-by {
+      animation: slide-by linear both;
+      animation-timeline: view();
+    }
+    .lift {
+      animation: lift linear both;
+      animation-timeline: view();
+    }
+    .come-closer {
+      animation: come-closer linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 34%;
+    }
+    .draw-down {
+      transform-origin: top;
+      animation: journey-draw linear both;
+      animation-timeline: view();
+      animation-range: cover 28% cover 62%;
+    }
+    .draw-across {
+      transform-origin: left;
+      animation: grow-across linear both;
+      animation-timeline: view();
+      animation-range: cover 12% cover 48%;
+
+      [dir="rtl"] & {
+        transform-origin: right;
+      }
+    }
+    .pile > li {
+      view-timeline: --card block;
+    }
+    .pile > li > * {
+      animation: step-back linear both;
+      animation-timeline: --card;
+      animation-range: exit-crossing -6% exit-crossing 70%;
+      transform-origin: 50% 0;
+    }
+  }
+}
+
+/* The button that stops all movement sets data-calm */
+html[data-calm] *,
+html[data-calm] *::before,
+html[data-calm] *::after {
+  animation-play-state: paused !important;
+}
+html[data-calm] :is(.fill-words .word, .slide-by, .lift, .come-closer, .draw-down, .draw-across, .pile > li > *, .timeline-line > .fill, .timeline-line > .dot, .timeline > ol > li) {
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    /* No time at all: even the shortest transition would let every change arrive a picture later, one element after the other */
+    transition-duration: 0s !important;
+    transition-delay: 0s !important;
+  }
+  .orbit,
+  .bob,
+  .drift,
+  .orbit-ring::before,
+  .orbit-place > span,
+  .fly-along {
+    animation: none !important;
+  }
+  [data-tilt] {
+    transform: none;
+  }
+}

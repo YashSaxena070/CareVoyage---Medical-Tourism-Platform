@@ -2,10 +2,14 @@
 
 import { BedDoubleIcon, CarIcon, TicketsPlaneIcon, type LucideIcon } from "lucide-react";
 import type { ReactElement } from "react";
+import { useWatch, type Control } from "react-hook-form";
+import type { z } from "zod";
 import { FormDialog } from "@/components/form/action-form";
 import { CheckboxField, ComboboxField, SelectField, TextareaField, TextField } from "@/components/form/fields";
+import { PositionField } from "@/components/map/position-field";
 import { Tag } from "@/components/site/tags";
 import { Button } from "@/components/ui/button";
+import { OpenDocument } from "@/components/workspace/documents";
 import { Details, Panel } from "@/components/workspace/page";
 import { Loaded } from "@/components/workspace/state";
 import { Status } from "@/components/workspace/status";
@@ -17,9 +21,9 @@ import { dateTime, inr } from "@/lib/format";
 import { staffOptions } from "@/lib/labels";
 import { toLocalInput } from "@/lib/time";
 import { cn } from "@/lib/utils";
-import type { AccommodationView, BookingKind, ItineraryEntry, ItineraryStatus, ItineraryView } from "@/types/api";
+import type { AccommodationView, BookingKind, DocumentView, ItineraryEntry, ItineraryStatus, ItineraryView } from "@/types/api";
 import { planSchema, serviceSchema, stayBookingSchema, transportSchema } from "@/validations/agency";
-import { INDIA } from "@/validations/common";
+import { INDIA, writePosition } from "@/validations/common";
 import { usePartnerOptions } from "./shared";
 
 const RIDES = ["AIRPORT_PICKUP", "AIRPORT_DROP", "HOSPITAL_TRANSFER", "PRIVATE_CAR"] as const;
@@ -42,10 +46,47 @@ interface BookingDialogProps {
 const save = (path: string, entry: ItineraryEntry | undefined, body: unknown) => (entry ? api.put<ItineraryView>(`${path}/${entry.id}`, body) : api.post<ItineraryView>(path, body));
 const DONE = "The travel plan was updated";
 
-function ServiceDialog({ patientId, entry: e, trigger, tours }: BookingDialogProps & { tours: boolean }) {
-  const { errors, optional } = useMessages("common");
+interface ServiceFieldsProps {
+  control: Control<z.input<ReturnType<typeof serviceSchema>>, unknown, z.output<ReturnType<typeof serviceSchema>>>;
+  tours: boolean;
+  papers: DocumentView[];
+}
+
+/** A flight asks for the airline and both airports, every other service for a company and places. */
+function ServiceFields({ control, tours, papers }: ServiceFieldsProps) {
+  const { optional } = useMessages("common");
   const labels = useMessages("workspace").services;
   const partners = usePartnerOptions();
+  const flight = useWatch({ control, name: "type" }) === "FLIGHT";
+  return (
+    <div className="grid gap-5 sm:grid-cols-2">
+      <SelectField
+        control={control}
+        name="type"
+        label="Service"
+        hint={tours ? undefined : "A tour is possible after a doctor has allowed it."}
+        options={SERVICES.filter((v) => tours || v !== "TOURISM").map((value) => ({ value, label: labels[value] }))}
+      />
+      <SelectField control={control} name="status" label="Status" hint={STATUS_HINT} options={BOOKING_STATES} />
+      <TextField control={control} name="title" label="Title" className="sm:col-span-2" maxLength={200} placeholder="For example: Flight Paris to Kochi" />
+      {flight && <TextField control={control} name="flightNumber" label="Flight number" optional={optional} maxLength={20} />}
+      <TextField control={control} name="providerName" label={flight ? "Airline" : "Company"} optional={optional} maxLength={160} />
+      <TextField control={control} name="fromPlace" label={flight ? "Departure airport" : "From"} optional={optional} maxLength={160} />
+      <TextField control={control} name="toPlace" label={flight ? "Arrival airport" : "To"} optional={optional} maxLength={160} />
+      <TextField control={control} name="startsAt" type="datetime-local" label={flight ? "Departure" : "Starts"} optional={optional} />
+      <TextField control={control} name="endsAt" type="datetime-local" label={flight ? "Arrival" : "Ends"} optional={optional} />
+      <TextField control={control} name="confirmationCode" label="Booking code" optional={optional} maxLength={80} />
+      <TextField control={control} name="amountInr" label="Cost in rupees" inputMode="decimal" />
+      <SelectField control={control} name="documentId" label="Ticket or paper" optional={optional} hint="Add the file under Documents first." placeholder="None" options={papers.map((d) => ({ value: d.id, label: d.filename }))} />
+      <SelectField control={control} name="partnerId" label="Travel partner" optional={optional} placeholder="None" options={partners} />
+      <TextareaField control={control} name="detail" label="Details for the patient" optional={optional} className="sm:col-span-2" rows={3} maxLength={1000} />
+    </div>
+  );
+}
+
+function ServiceDialog({ patientId, entry: e, trigger, tours }: BookingDialogProps & { tours: boolean }) {
+  const { errors } = useMessages("common");
+  const documents = useApi<DocumentView[]>(`/agency/patients/${patientId}/documents`);
   return (
     <FormDialog
       wide
@@ -66,33 +107,14 @@ function ServiceDialog({ patientId, entry: e, trigger, tours }: BookingDialogPro
         toPlace: typed(e?.toPlace),
         amountInr: typed(e?.amountInr ?? 0),
         partnerId: typed(e?.partnerId),
+        flightNumber: typed(e?.flightNumber),
+        documentId: typed(e?.documentId),
       }}
       onSubmit={(v) => save(`/agency/patients/${patientId}/bookings`, e, v)}
       submit="Save"
       done={DONE}
     >
-      {({ control }) => (
-        <div className="grid gap-5 sm:grid-cols-2">
-          <SelectField
-            control={control}
-            name="type"
-            label="Service"
-            hint={tours ? undefined : "A tour is possible after a doctor has allowed it."}
-            options={SERVICES.filter((v) => tours || v !== "TOURISM").map((value) => ({ value, label: labels[value] }))}
-          />
-          <SelectField control={control} name="status" label="Status" hint={STATUS_HINT} options={BOOKING_STATES} />
-          <TextField control={control} name="title" label="Title" className="sm:col-span-2" maxLength={200} placeholder="For example: Flight Paris to Kochi" />
-          <TextField control={control} name="startsAt" type="datetime-local" label="Starts" optional={optional} />
-          <TextField control={control} name="endsAt" type="datetime-local" label="Ends" optional={optional} />
-          <TextField control={control} name="fromPlace" label="From" optional={optional} maxLength={160} />
-          <TextField control={control} name="toPlace" label="To" optional={optional} maxLength={160} />
-          <TextField control={control} name="providerName" label="Company" optional={optional} maxLength={160} />
-          <TextField control={control} name="confirmationCode" label="Booking code" optional={optional} maxLength={80} />
-          <TextField control={control} name="amountInr" label="Cost in rupees" inputMode="decimal" />
-          <SelectField control={control} name="partnerId" label="Travel partner" optional={optional} placeholder="None" options={partners} />
-          <TextareaField control={control} name="detail" label="Details for the patient" optional={optional} className="sm:col-span-2" rows={3} maxLength={1000} />
-        </div>
-      )}
+      {({ control }) => <ServiceFields control={control} tours={tours} papers={(documents.data ?? []).filter((d) => d.category === "TRAVEL")} />}
     </FormDialog>
   );
 }
@@ -122,6 +144,7 @@ function RideDialog({ patientId, entry: e, trigger }: BookingDialogProps) {
         vehicle: typed(e?.vehicle),
         amountInr: typed(e?.amountInr ?? 0),
         partnerId: typed(e?.partnerId),
+        position: writePosition(e?.position),
       }}
       onSubmit={(v) => save(`/agency/patients/${patientId}/transport`, e, v)}
       submit="Save"
@@ -142,6 +165,7 @@ function RideDialog({ patientId, entry: e, trigger }: BookingDialogProps) {
           <TextField control={control} name="driverName" label="Driver" optional={optional} maxLength={160} />
           <TextField control={control} name="driverPhone" type="tel" label="Phone of the driver" optional={optional} maxLength={32} />
           <TextField control={control} name="vehicle" label="Car and number plate" optional={optional} maxLength={120} />
+          <PositionField control={control} name="position" label="Meeting point on the map" kind="PICKUP" className="sm:col-span-2" />
         </div>
       )}
     </FormDialog>
@@ -168,6 +192,7 @@ function StayDialog({ patientId, entry: e, trigger }: BookingDialogProps) {
         nightlyRateInr: e?.amountInr ? String(Math.round((e.amountInr / nightsOf(e)) * 100) / 100) : "",
         confirmationCode: typed(e?.confirmationCode),
         partnerId: typed(e?.partnerId),
+        roomType: typed(e?.roomType),
       }}
       onSubmit={(v) => save(`/agency/patients/${patientId}/stays`, e, v)}
       submit="Save"
@@ -188,6 +213,7 @@ function StayDialog({ patientId, entry: e, trigger }: BookingDialogProps) {
           <TextField control={control} name="checkIn" type="date" label="Check-in" />
           <TextField control={control} name="checkOut" type="date" label="Check-out" />
           <TextField control={control} name="guests" label="Guests" inputMode="numeric" />
+          <TextField control={control} name="roomType" label="Room" optional={optional} maxLength={60} placeholder="For example: Double room" />
           <SelectField control={control} name="status" label="Status" hint={STATUS_HINT} options={BOOKING_STATES} />
           <TextField control={control} name="nightlyRateInr" label="Agreed rate per night in rupees" optional={optional} hint="Without an entry, the usual rate of the place applies." inputMode="decimal" />
           <TextField control={control} name="confirmationCode" label="Booking code" optional={optional} maxLength={80} />
@@ -249,7 +275,7 @@ function Entry({ patientId, entry: e, tours }: { patientId: string; entry: Itine
   };
   return (
     <li className="flex gap-4 py-5 first:pt-0 last:pb-0">
-      <Icon className="mt-0.5 size-5 shrink-0 text-teal-600" aria-hidden="true" />
+      <Icon className="mt-0.5 size-5 shrink-0 text-brand-600" aria-hidden="true" />
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
           <div className="min-w-0">
@@ -279,15 +305,17 @@ function Entry({ patientId, entry: e, tours }: { patientId: string; entry: Itine
             ["Flight", e.flightNumber],
             ["Passengers", e.passengers],
             ["Guests", e.guests],
+            ["Room", e.roomType],
             ["Address", e.address],
             ["Partner", e.partnerName],
-            ["Company", e.providerName],
+            [e.type === "FLIGHT" ? "Airline" : "Company", e.providerName],
             ["Driver", e.driverName && [e.driverName, e.driverPhone].filter(Boolean).join(", ")],
             ["Car", e.vehicle],
             ["Booking code", e.confirmationCode],
             ["Wheelchair", e.wheelchair && "Needed"],
             ["Companion", e.attendant && "Stays as well"],
             ["Cost", !!e.amountInr && inr(e.amountInr)],
+            ["Ticket", e.documentId && <OpenDocument key="ticket" id={e.documentId} filename={e.title} />],
           ]}
         />
       </div>

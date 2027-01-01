@@ -16,17 +16,19 @@ export default async function ContactPage() {
   return (
     <>
       <PageIntro title={t.title} text={t.text} />
-      <Section className="pt-12 md:pt-16">
-        <div className="grid gap-16 lg:grid-cols-[1.5fr_0.9fr]">
-          <MessagesProvider locale={locale} messages={{ contact: t }}>
-            <LeadForm type="CONTACT" treatments={[]} countries={countries.map((c) => c.code)} country={visitor.country} />
-          </MessagesProvider>
-          <aside>
-            <h2 className="text-lg font-semibold">{t.detailsTitle}</h2>
+      <Section className="pt-10 md:pt-14">
+        <div className="grid gap-x-10 gap-y-12 lg:grid-cols-[1.55fr_0.85fr]">
+          <div className="sheet rounded-[2rem] p-6 shadow-float sm:p-10">
+            <MessagesProvider locale={locale} messages={{ contact: t }}>
+              <LeadForm type="CONTACT" treatments={[]} countries={countries.map((c) => c.code)} country={visitor.country} />
+            </MessagesProvider>
+          </div>
+          <aside className="window self-start p-7 sm:p-9 lg:sticky lg:top-24">
+            <h2 className="display text-2xl">{t.detailsTitle}</h2>
             <Facts
               className="mt-4"
               items={[
-                [t.email, <a key="e" href={`mailto:${agency.email}`} className="text-teal-700 underline underline-offset-4">{agency.email}</a>],
+                [t.email, <a key="e" href={`mailto:${agency.email}`} className="text-brand-700 underline underline-offset-4">{agency.email}</a>],
                 [t.phone, <span key="p" dir="ltr">{agency.phone}</span>],
                 [t.address, <span key="a" lang="en">{agency.address}</span>],
               ]}

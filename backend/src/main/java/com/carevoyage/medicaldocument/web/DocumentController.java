@@ -4,12 +4,14 @@ import com.carevoyage.common.error.ApiException;
 import com.carevoyage.common.security.AccessPolicy;
 import com.carevoyage.common.security.AuthUser;
 import com.carevoyage.common.web.Me;
+import com.carevoyage.medicaldocument.dto.DocumentDtos.DocumentReview;
 import com.carevoyage.medicaldocument.dto.DocumentDtos.DocumentView;
 import com.carevoyage.medicaldocument.dto.DocumentDtos.DownloadLink;
 import com.carevoyage.medicaldocument.entity.DocumentCategory;
 import com.carevoyage.medicaldocument.entity.DocumentType;
 import com.carevoyage.medicaldocument.service.DocumentService;
 
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
@@ -20,6 +22,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestPart;
@@ -56,6 +59,21 @@ public class DocumentController {
         return service.upload(me, me.patientId(), type, reportDate, String.valueOf(file.getOriginalFilename()), file.getBytes());
     }
 
+    /** A better version of a document that was not accepted. */
+    @PostMapping(value = "/patient/documents/{id}/replacement", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("hasAuthority('patient.self')")
+    @ResponseStatus(HttpStatus.CREATED)
+    DocumentView replace(@PathVariable UUID id, @RequestPart MultipartFile file, @RequestParam(required = false) LocalDate reportDate, @Me AuthUser me) throws IOException {
+        return service.replace(me, id, reportDate, String.valueOf(file.getOriginalFilename()), file.getBytes());
+    }
+
+    /** Readable, complete and of the right type. The agency gives no medical opinion. */
+    @PostMapping("/agency/documents/{id}/review")
+    @PreAuthorize("hasAuthority('verification.review')")
+    DocumentView review(@PathVariable UUID id, @Valid @RequestBody DocumentReview request, @Me AuthUser me) {
+        return service.review(me, id, request);
+    }
+
     @DeleteMapping("/patient/documents/{id}")
     @PreAuthorize("hasAuthority('patient.self')")
     @ResponseStatus(HttpStatus.NO_CONTENT)
@@ -70,14 +88,14 @@ public class DocumentController {
         return service.ofPatient(patientId, null);
     }
 
-    /** Visa letters and other papers the agency prepares for the patient. */
+    /** Visa letters, tickets and receipts the agency prepares for the patient. */
     @PostMapping(value = "/agency/patients/{patientId}/documents", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasAuthority('patient.read')")
     @ResponseStatus(HttpStatus.CREATED)
     DocumentView uploadForPatient(@PathVariable UUID patientId, @RequestPart MultipartFile file, @RequestParam DocumentType type, @Me AuthUser me) throws IOException {
         policy.requirePatientAccess(me, patientId);
-        if (type.getCategory() != DocumentCategory.TRAVEL) {
-            throw ApiException.badRequest("TYPE_NOT_ALLOWED", "The agency adds travel papers only. Medical papers come from the patient or the hospital.");
+        if (type.getCategory() != DocumentCategory.TRAVEL && type != DocumentType.PAYMENT_RECEIPT) {
+            throw ApiException.badRequest("TYPE_NOT_ALLOWED", "The agency adds travel papers and receipts only. Medical papers come from the patient or the hospital.");
         }
         return service.upload(me, patientId, type, null, String.valueOf(file.getOriginalFilename()), file.getBytes());
     }

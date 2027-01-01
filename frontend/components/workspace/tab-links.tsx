@@ -32,8 +32,8 @@ export function TabLinks({ label, tabs, current }: { label: string; tabs: TabLin
     else if (inner.right > outer.right) nav.scrollLeft += inner.right - outer.right + 24;
   }, [current]);
   return (
-    <nav ref={strip} aria-label={label} className="mb-6 overflow-x-auto border-b border-line [scrollbar-width:none]">
-      <ul className="flex min-w-max gap-7">
+    <nav ref={strip} aria-label={label} className="-mx-1 mb-6 overflow-x-auto p-1 [scrollbar-width:none]">
+      <ul className="flex w-max gap-1 rounded-full bg-white/75 p-1 shadow-soft">
         {tabs.map((t) => (
           <li key={t.key}>
             <Link
@@ -41,12 +41,12 @@ export function TabLinks({ label, tabs, current }: { label: string; tabs: TabLin
               scroll={false}
               aria-current={t.key === current ? "page" : undefined}
               className={cn(
-                "flex items-center gap-2 border-b-2 border-transparent pt-1 pb-3 text-sm font-medium text-slate outline-none hover:text-navy-950 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset",
-                t.key === current && "border-teal-600 text-navy-950",
+                "flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring/60",
+                t.key === current ? "bg-ink-950 text-white" : "text-ink-800 hover:bg-brand-50 hover:text-brand-800",
               )}
             >
               {t.label}
-              {!!t.count && <span className="rounded-full bg-teal-700 px-1.5 text-xs leading-5 text-white tabular-nums">{t.count}</span>}
+              {!!t.count && <span className="rounded-full bg-brand-600 px-1.5 text-xs leading-5 text-white tabular-nums">{t.count}</span>}
             </Link>
           </li>
         ))}

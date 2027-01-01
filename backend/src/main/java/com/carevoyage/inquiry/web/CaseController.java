@@ -12,6 +12,7 @@ import com.carevoyage.inquiry.service.CaseService;
 import com.carevoyage.medicaldocument.dto.DocumentDtos.DocumentView;
 import com.carevoyage.medicaldocument.entity.DocumentType;
 
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -27,7 +28,6 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
-import jakarta.validation.Valid;
 import java.io.IOException;
 import java.time.LocalDate;
 import java.util.UUID;
@@ -69,6 +69,12 @@ public class CaseController {
     @PreAuthorize("hasAuthority('inquiry.hospital')")
     CaseDetail admit(@PathVariable UUID caseId, @Me AuthUser me) {
         return service.admit(me, caseId);
+    }
+
+    @PostMapping("/hospital/inquiries/{caseId}/start-treatment")
+    @PreAuthorize("hasAuthority('inquiry.hospital')")
+    CaseDetail startTreatment(@PathVariable UUID caseId, @Me AuthUser me) {
+        return service.startTreatment(me, caseId);
     }
 
     @PostMapping("/hospital/inquiries/{caseId}/discharge")

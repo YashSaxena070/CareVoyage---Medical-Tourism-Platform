@@ -150,7 +150,7 @@ export function ForgotPassword() {
         </Button>
       </form>
       <p className="mt-6 text-sm">
-        <Link href="/login" className="font-medium text-teal-700 underline-offset-4 hover:underline">
+        <Link href="/login" className="font-medium text-brand-700 underline-offset-4 hover:underline">
           {t.back}
         </Link>
       </p>

@@ -133,10 +133,14 @@ public class QuotationServiceImpl implements QuotationService {
         return view(q);
     }
 
-    private void apply(Quotation q, QuotationRequest r) {
-        if (r.validUntil().isAfter(LocalDate.now(clock).plusDays(180))) {
+    private void requireValidity(LocalDate until) {
+        if (until.isAfter(LocalDate.now(clock).plusDays(180))) {
             throw ApiException.badRequest("INVALID_DATE", "A quotation can be valid for at most 180 days.");
         }
+    }
+
+    private void apply(Quotation q, QuotationRequest r) {
+        requireValidity(r.validUntil());
         q.setTitle(r.title().trim());
         q.setEstimatedStayDays(r.estimatedStayDays());
         q.setEstimatedRecoveryDays(r.estimatedRecoveryDays());
@@ -204,7 +208,7 @@ public class QuotationServiceImpl implements QuotationService {
         quotations.saveAndFlush(q);
         cases.progress(c, CaseStatus.QUOTED, InquiryStatus.QUOTED);
         String hospital = hospitals.findById(q.getHospitalId()).orElseThrow().getName();
-        journey.advance(patient, JourneyStage.QUOTATION, "Quotation from " + hospital);
+        journey.advance(me, patient, JourneyStage.QUOTATION_APPROVAL, "Quotation from " + hospital);
         audit.record(me, "QUOTATION_SENT", "quotation", id, q.getPatientId(), q.getReference() + ", " + Money.inr(q.getTotalInr()));
         notifications.notify(patient.getUser(), NotificationType.QUOTATION_RECEIVED, "/patient/quotations", hospital);
         doctorUser(q).ifPresent(u -> notifications.notify(u, NotificationType.STAFF_QUOTATION_TO_CONFIRM, "/doctor/quotations", q.getReference()));
@@ -235,6 +239,20 @@ public class QuotationServiceImpl implements QuotationService {
         if (wasProvisional && !q.isProvisional()) {
             notifications.notify(patient(q.getPatientId()).getUser(), NotificationType.QUOTATION_CONFIRMED, "/patient/quotations", q.getReference());
         }
+        return view(q);
+    }
+
+    @Override
+    @Transactional
+    public QuotationView changeValidity(AuthUser me, UUID id, LocalDate validUntil) {
+        Quotation q = lockOfHospital(me, id);
+        States.require(q.getStatus(), QuotationStatus.SENT);
+        cases.requireActive(me, q.getCaseId());
+        requireValidity(validUntil);
+        audit.record(me, "QUOTATION_VALIDITY_CHANGED", "quotation", id, q.getPatientId(), q.getReference() + ": " + q.getValidUntil() + " -> " + validUntil);
+        q.setValidUntil(validUntil);
+        quotations.saveAndFlush(q);
+        notifications.notify(patient(q.getPatientId()).getUser(), NotificationType.QUOTATION_VALIDITY_CHANGED, "/patient/quotations", q.getReference());
         return view(q);
     }
 
@@ -360,7 +378,7 @@ public class QuotationServiceImpl implements QuotationService {
             }
         });
         String hospital = hospitals.findById(q.getHospitalId()).orElseThrow().getName();
-        journey.advance(patient(q.getPatientId()), JourneyStage.CONFIRMATION, "You chose " + hospital);
+        journey.advance(me, patient(q.getPatientId()), JourneyStage.PAYMENT, "You chose " + hospital);
         audit.record(me, "QUOTATION_ACCEPTED", "quotation", id, q.getPatientId(), q.getReference() + ", " + Money.inr(q.getTotalInr()));
         notifyHospital(q, "was accepted");
         notifyAgency(q, "was accepted by the patient");

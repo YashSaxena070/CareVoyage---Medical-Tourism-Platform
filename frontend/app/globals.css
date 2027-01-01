@@ -1,76 +1,90 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
+@import "./styles/motion.css";
+@import "./styles/parts.css";
+@import "./styles/stage.css";
 
 /* The website has one light theme. The variant stays so that the shared components compile. */
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  --navy-950: #0b1f33;
-  --navy-900: #10263f;
-  --navy-800: #17324f;
-  --navy-700: #2a4a6b;
-  --teal-800: #09504f;
-  --teal-700: #0b6665;
-  --teal-600: #0e7c7b;
-  --teal-300: #7fc4c0;
-  --teal-100: #d3ebe9;
-  --teal-50: #edf6f5;
-  --green-700: #2c6b4f;
-  --green-600: #3e8e6b;
-  --green-50: #eef6f0;
-  --mist: #f5f8fa;
-  --line: #dce5ec;
-  --slate: #51677c;
-  --amber-700: #875608;
-  --amber-50: #fff6e3;
+  --ink-950: #0a0c1f;
+  --ink-900: #14172f;
+  --ink-800: #272c52;
+  --ink-700: #3d4470;
+  --brand-900: #221c74;
+  --brand-800: #2d259c;
+  --brand-700: #3a30c8;
+  --brand-600: #4a40e8;
+  --brand-500: #655cf6;
+  --brand-400: #877fff;
+  --brand-300: #a9adff;
+  --brand-200: #c8ccff;
+  --brand-100: #dfe1ff;
+  --brand-50: #eff0ff;
+  --violet: #8f6bff;
+  --pink: #ff7ab8;
+  --sky: #58a6ff;
+  --green-700: #17694a;
+  --green-600: #2f9468;
+  --green-50: #e9f7f0;
+  --mist: #f3f4fd;
+  --line: #dfe2f4;
+  --slate: #535a7c;
+  --amber-700: #7f4f06;
+  --amber-50: #fff5e0;
   --red-700: #a3271d;
-  --red-50: #fdf0ee;
+  --red-50: #fdf0ef;
 
-  /* Charts: checked for colour blindness, in this order */
-  --chart-1: #008a7e;
-  --chart-2: #b9771a;
-  --chart-3: #30589c;
-  --chart-4: #6e9b34;
-  --chart-5: #a34e86;
-  --chart-muted: #b9c7d3;
+  /* Charts: checked for colour blindness and contrast, in this order */
+  --chart-1: #4a40e8;
+  --chart-2: #e2568f;
+  --chart-3: #1c8fc4;
+  --chart-4: #c27a10;
+  --chart-5: #8f58e0;
+  --chart-muted: #bfc4de;
 
   --background: #ffffff;
-  --foreground: var(--navy-900);
+  --foreground: var(--ink-900);
   --card: #ffffff;
-  --card-foreground: var(--navy-900);
+  --card-foreground: var(--ink-900);
   --popover: #ffffff;
-  --popover-foreground: var(--navy-900);
-  --primary: var(--teal-600);
+  --popover-foreground: var(--ink-900);
+  --primary: var(--brand-600);
   --primary-foreground: #ffffff;
-  --secondary: var(--teal-50);
-  --secondary-foreground: var(--teal-800);
+  --secondary: var(--brand-50);
+  --secondary-foreground: var(--brand-800);
   --muted: var(--mist);
   --muted-foreground: var(--slate);
-  --accent: var(--teal-50);
-  --accent-foreground: var(--navy-900);
+  --accent: var(--brand-50);
+  --accent-foreground: var(--ink-900);
   --destructive: var(--red-700);
   --border: var(--line);
-  --input: #c4d1dc;
-  --ring: #3a9d9b;
-  --radius: 0.625rem;
+  --input: #c5cae4;
+  --ring: #7d76ff;
+  --radius: 0.875rem;
 }
 
 @theme inline {
   /* The Arabic and extended fonts cover only their own letters. They come first, because the fallback of Latin fonts also has Arabic letters. */
-  --font-sans: var(--font-plex-arabic), var(--font-plex-ext), var(--font-plex), system-ui, sans-serif;
-  --font-heading: var(--font-plex-arabic), var(--font-newsreader), var(--font-plex-ext), Georgia, serif;
+  --font-sans: var(--font-plex-arabic), var(--font-geist-ext), var(--font-geist), system-ui, sans-serif;
+  --font-heading: var(--font-sans);
 
-  --color-navy-950: var(--navy-950);
-  --color-navy-900: var(--navy-900);
-  --color-navy-800: var(--navy-800);
-  --color-navy-700: var(--navy-700);
-  --color-teal-800: var(--teal-800);
-  --color-teal-700: var(--teal-700);
-  --color-teal-600: var(--teal-600);
-  --color-teal-300: var(--teal-300);
-  --color-teal-100: var(--teal-100);
-  --color-teal-50: var(--teal-50);
+  --color-ink-950: var(--ink-950);
+  --color-ink-900: var(--ink-900);
+  --color-ink-800: var(--ink-800);
+  --color-ink-700: var(--ink-700);
+  --color-brand-900: var(--brand-900);
+  --color-brand-800: var(--brand-800);
+  --color-brand-700: var(--brand-700);
+  --color-brand-600: var(--brand-600);
+  --color-brand-500: var(--brand-500);
+  --color-brand-400: var(--brand-400);
+  --color-brand-300: var(--brand-300);
+  --color-brand-200: var(--brand-200);
+  --color-brand-100: var(--brand-100);
+  --color-brand-50: var(--brand-50);
   --color-green-700: var(--green-700);
   --color-green-600: var(--green-600);
   --color-green-50: var(--green-50);
@@ -113,8 +127,12 @@
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) * 1.4);
   --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
+  --radius-3xl: calc(var(--radius) * 2.3);
+  --radius-4xl: calc(var(--radius) * 3);
+
+  --shadow-soft: 0 1px 2px rgb(24 26 80 / 0.05), 0 14px 34px -18px rgb(46 42 150 / 0.22);
+  --shadow-float: 0 2px 6px rgb(24 26 80 / 0.05), 0 44px 80px -36px rgb(52 44 170 / 0.42);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @layer base {
@@ -123,11 +141,18 @@
   }
   html {
     @apply scroll-smooth font-sans antialiased;
-    font-optical-sizing: auto;
     text-rendering: optimizeLegibility;
+    /* Sideways movement goes the other way round in right-to-left languages */
+    --dir: 1;
+
+    &[dir="rtl"] {
+      --dir: -1;
+    }
   }
   body {
     @apply bg-background text-base text-foreground;
+    /* Better a broken word than one that runs out of its card */
+    overflow-wrap: break-word;
   }
   h1,
   h2,
@@ -143,7 +168,7 @@
     cursor: pointer;
   }
   ::selection {
-    background: var(--teal-100);
+    background: var(--brand-200);
   }
   /* Hospital and treatment texts are written in English. Inside an Arabic page they keep their own reading direction. */
   [dir="rtl"] [lang="en"] {
@@ -159,25 +184,62 @@
 
 /* Headings of the public website. Sizes such as text-4xl keep this tight line height. */
 @utility display {
-  @apply font-heading font-medium text-navy-950;
-  --tw-leading: 1.08;
-  line-height: 1.08;
-  letter-spacing: -0.018em;
+  @apply font-medium text-ink-950;
+  --tw-leading: 1.04;
+  line-height: 1.04;
+  letter-spacing: -0.035em;
   /* Arabic letters are joined, so they must not be moved closer together */
   &:lang(ar) {
-    --tw-leading: 1.35;
+    --tw-leading: 1.3;
     font-weight: 600;
     letter-spacing: 0;
-    line-height: 1.35;
+    line-height: 1.3;
   }
+}
+
+/* A white card that floats above the page */
+@utility sheet {
+  background: linear-gradient(180deg, #fff, rgb(255 255 255 / 0.86));
+  box-shadow: inset 0 0 0 1px #fff, 0 1px 2px rgb(24 26 80 / 0.05), 0 14px 34px -18px rgb(46 42 150 / 0.22);
+}
+
+/* The violet gradient of the call to action and of cards that turn over */
+@utility violet {
+  background:
+    radial-gradient(120% 130% at 0% 0%, rgb(136 170 255 / 0.36), transparent 52%),
+    radial-gradient(110% 130% at 100% 100%, rgb(214 78 160 / 0.6), transparent 55%),
+    linear-gradient(135deg, #3c34d2, #6a45de 55%, #7b3fc4);
 }
 
 @layer components {
   .page-width {
-    @apply mx-auto w-full max-w-[76rem] px-5 sm:px-8;
+    @apply mx-auto w-full max-w-[82rem] px-5 sm:px-8;
+  }
+  /* Soft light in the background of the public website */
+  .site {
+    background:
+      radial-gradient(58rem 42rem at 92% 2rem, rgb(200 184 255 / 0.55), transparent 70%),
+      radial-gradient(52rem 40rem at -4% 22rem, rgb(168 192 255 / 0.5), transparent 70%),
+      linear-gradient(180deg, #e4e7fb 0, #f0f1fd 60rem, #f3f4fd 100%);
+  }
+  /* The same light, calmer, for the pages behind the sign-in */
+  .workspace {
+    background:
+      radial-gradient(60rem 38rem at 100% -8rem, rgb(200 184 255 / 0.5), transparent 70%),
+      radial-gradient(46rem 34rem at 30% 108%, rgb(168 192 255 / 0.32), transparent 70%),
+      linear-gradient(180deg, #e8eafc, #f1f2fd 38rem);
+  }
+  /* The floating header. The stage begins underneath it. */
+  .site-bar {
+    background: rgb(255 255 255 / 0.88);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.9), 0 1px 2px rgb(24 26 80 / 0.06), 0 1.25rem 2.5rem -1.25rem rgb(30 26 110 / 0.35);
+    backdrop-filter: blur(22px) saturate(1.7);
+  }
+  .under-header {
+    margin-block-start: -4.25rem;
   }
   .prose-text {
-    @apply max-w-[68ch] leading-7 text-navy-800;
+    @apply max-w-[68ch] leading-7 text-ink-800;
   }
   .prose-text h2 {
     @apply display mt-12 mb-3 text-2xl;
@@ -190,34 +252,10 @@
     @apply mb-4;
   }
   .prose-text ul {
-    @apply list-disc space-y-1.5 ps-5 marker:text-teal-600;
+    @apply list-disc space-y-1.5 ps-5 marker:text-brand-600;
   }
   .prose-text a {
-    @apply text-teal-700 underline underline-offset-4 hover:text-teal-800;
-  }
-}
-
-/* The route in the journey card is drawn once when the page opens */
-@keyframes journey-draw {
-  from {
-    transform: scaleY(0);
-  }
-}
-.journey-draw {
-  transform-origin: top;
-  animation: journey-draw 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.15s backwards;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    @apply text-brand-700 underline underline-offset-4 hover:text-brand-800;
   }
 }
 
@@ -233,7 +271,7 @@
     display: flex;
     margin-inline: -1.25rem;
     padding-inline: 1.25rem;
-    padding-bottom: 0.75rem;
+    padding-block: 0.25rem 1.5rem;
     overflow-x: auto;
     scrollbar-width: none;
     scroll-snap-type: x mandatory;

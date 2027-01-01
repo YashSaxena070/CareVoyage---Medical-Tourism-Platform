@@ -6,18 +6,19 @@ import { cn } from "@/lib/utils";
 /** The title of a page with the actions that belong to it. */
 export function PageHead({ title, text, back, children }: { title: ReactNode; text?: ReactNode; back?: { href: string; label: string }; children?: ReactNode }) {
   return (
-    <div className="mb-8 flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
-      <div className="max-w-3xl min-w-0">
+    // The bell and the account float above the end of the first line
+    <div className="mb-8 flex flex-wrap items-end justify-between gap-x-8 gap-y-5 lg:items-start">
+      <div className="max-w-3xl min-w-0 lg:me-72">
         {back && (
-          <Link href={back.href} className="mb-3 inline-flex items-center gap-1.5 rounded-md text-sm font-medium text-teal-700 outline-none hover:text-teal-800 focus-visible:ring-3 focus-visible:ring-ring/50">
+          <Link href={back.href} className="mb-3 inline-flex items-center gap-1.5 rounded-md text-sm font-medium text-brand-700 outline-none hover:text-brand-800 focus-visible:ring-3 focus-visible:ring-ring/50">
             <ArrowLeftIcon className="size-4 rtl:rotate-180" aria-hidden="true" />
             {back.label}
           </Link>
         )}
-        <h1 className="display text-3xl break-words sm:text-[2.1rem]">{title}</h1>
+        <h1 className="display text-[2.1rem] break-words sm:text-[2.75rem]">{title}</h1>
         {text && <div className="mt-2.5 leading-7 text-slate">{text}</div>}
       </div>
-      {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
+      {children && <div className="flex flex-wrap items-center gap-2 lg:pt-16">{children}</div>}
     </div>
   );
 }
@@ -25,11 +26,11 @@ export function PageHead({ title, text, back, children }: { title: ReactNode; te
 /** A framed part of a page with its own heading. "flush" lets lists reach the frame. */
 export function Panel({ title, text, action, children, className, flush }: { title?: ReactNode; text?: ReactNode; action?: ReactNode; children?: ReactNode; className?: string; flush?: boolean }) {
   return (
-    <section className={cn("min-w-0 rounded-xl border border-line bg-white", className)}>
+    <section className={cn("sheet min-w-0 rounded-3xl", className)}>
       {(title || action) && (
         <div className={cn("flex flex-wrap items-start justify-between gap-x-6 gap-y-3 px-5 pt-5 sm:px-6", flush && "pb-4")}>
           <div className="min-w-0">
-            <h2 className="text-lg font-semibold">{title}</h2>
+            <h2 className="text-xl font-medium tracking-tight text-ink-950">{title}</h2>
             {text && <p className="mt-1 max-w-2xl text-sm leading-6 text-slate">{text}</p>}
           </div>
           {action && <div className="flex flex-wrap gap-2">{action}</div>}
@@ -49,7 +50,7 @@ export function Details({ items, className }: { items: [label: string, value: Re
       {filled.map(([label, value]) => (
         <div key={label}>
           <dt className="text-slate">{label}</dt>
-          <dd className="font-medium text-navy-900">{value}</dd>
+          <dd className="font-medium text-ink-900">{value}</dd>
         </div>
       ))}
     </dl>
@@ -62,7 +63,7 @@ export function Section({ title, text, action, children }: { title: ReactNode; t
     <section className="min-w-0">
       <div className="mb-4 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <div>
-          <h2 className="text-lg font-semibold">{title}</h2>
+          <h2 className="text-xl font-medium tracking-tight text-ink-950">{title}</h2>
           {text && <p className="mt-1 max-w-2xl text-sm leading-6 text-slate">{text}</p>}
         </div>
         {action && <div className="flex flex-wrap gap-2">{action}</div>}
@@ -86,7 +87,7 @@ export function FormGroup({ title, text, children }: { title: string; text?: Rea
 }
 
 const NOTICE = {
-  info: "bg-teal-50 text-navy-900 ring-teal-700/15",
+  info: "bg-brand-50 text-ink-900 ring-brand-700/15",
   warn: "bg-amber-50 text-amber-700 ring-amber-700/20",
   bad: "bg-red-50 text-red-700 ring-red-700/15",
   good: "bg-green-50 text-green-700 ring-green-700/15",
@@ -94,7 +95,7 @@ const NOTICE = {
 
 export function Notice({ tone = "info", title, children, className }: { tone?: keyof typeof NOTICE; title?: ReactNode; children?: ReactNode; className?: string }) {
   return (
-    <div className={cn("rounded-lg px-5 py-4 text-sm leading-6 ring-1 ring-inset", NOTICE[tone], className)}>
+    <div className={cn("rounded-2xl px-5 py-4 text-sm leading-6 ring-1 ring-inset", NOTICE[tone], className)}>
       {title && <p className="font-semibold">{title}</p>}
       {children && <div className={cn(title && "mt-1")}>{children}</div>}
     </div>

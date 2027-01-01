@@ -12,7 +12,7 @@ const source = join(root, "backend/src/main/java/com/carevoyage");
 const target = join(root, "frontend/types/api.ts");
 
 /** Records outside of dto/ packages that the API also returns. */
-const EXTRA = new Set(["PageResponse", "FaqView", "AgencyView", "AuditEntry", "SettingView", "StageView", "IntegrationView", "SettingRequest"]);
+const EXTRA = new Set(["PageResponse", "FaqView", "AgencyView", "AuditEntry", "SettingView", "StageView", "IntegrationView", "SettingRequest", "GeoPoint"]);
 /** Records in dto/ packages that never leave the backend. */
 const INTERNAL = new Set(["NewPatient"]);
 
@@ -79,6 +79,7 @@ function ownAnnotations(text) {
 }
 
 const enums = new Map();
+const ambiguous = new Set();
 const records = new Map();
 for (const file of files) {
   const text = readFileSync(file, "utf8")
@@ -88,6 +89,7 @@ for (const file of files) {
     const values = split(m[2])
       .map((v) => /^\w+/.exec(v)?.[0])
       .filter(Boolean);
+    if (enums.has(m[1])) ambiguous.add(m[1]);
     if (values.length) enums.set(m[1], values);
   }
   const isDto = /[\\/]dto[\\/]/.test(file);
@@ -113,6 +115,7 @@ function typeOf(java, generic) {
   if (m) return `${m[1]}<${typeOf(m[2], generic)}>`;
   const name = java.split(".").pop();
   if (generic === `<${name}>`) return name;
+  if (ambiguous.has(name)) throw new Error(`Two enums are called ${name}`);
   if (enums.has(name)) used.add(name);
   else if (!(name in PRIMITIVE || name in BOXED || name in PLAIN || records.has(name))) throw new Error(`Unknown type ${java}`);
   return PRIMITIVE[name] ?? BOXED[name] ?? PLAIN[name] ?? name;

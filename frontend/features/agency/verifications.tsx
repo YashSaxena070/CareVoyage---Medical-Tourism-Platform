@@ -125,7 +125,7 @@ function Result({ detail: { summary: s } }: { detail: VerificationDetail }) {
   return (
     <>
       <PageHead {...headOf(s)} />
-      <section className="rounded-xl bg-teal-50 p-5 ring-1 ring-teal-700/15 ring-inset sm:p-6">
+      <section className="rounded-xl bg-brand-50 p-5 ring-1 ring-brand-700/15 ring-inset sm:p-6">
         <IdentityState status={s.status} />
         <p className="mt-2 max-w-2xl leading-7">{NEXT[s.status]} The data and the documents are closed for you now.</p>
         <Button asChild className="mt-4">
@@ -148,7 +148,7 @@ function Check({ detail: v, onDecided }: { detail: VerificationDetail; onDecided
       </PageHead>
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="min-w-0 space-y-6">
-          <section className="rounded-xl bg-teal-50 p-5 ring-1 ring-teal-700/15 ring-inset sm:p-6">
+          <section className="rounded-xl bg-brand-50 p-5 ring-1 ring-brand-700/15 ring-inset sm:p-6">
             <IdentityState status={s.status} />
             <p className="mt-2 max-w-2xl leading-7">{NEXT[s.status]}</p>
             <div className="mt-4 flex flex-wrap gap-2 empty:hidden">

@@ -41,12 +41,12 @@ export default async function HospitalsPage({ searchParams }: PageProps<"/hospit
           />
         )}
       </PageIntro>
-      <Section className="pt-12 md:pt-14">
+      <Section className="pt-10 md:pt-12">
         {!filtered && !nothingYet && page === 0 && <DiscoveryPanel specialties={index} />}
         {result.items.length === 0 ? (
           <NoResults reset={nothingYet ? undefined : "/hospitals"} />
         ) : (
-          <ul className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+          <ul data-reveal="list" className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
             {result.items.map((h) => (
               <li key={h.id}>
                 <HospitalCard hospital={h} specialties={index} />

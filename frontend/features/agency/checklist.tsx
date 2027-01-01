@@ -21,7 +21,7 @@ export function Checklist({ items }: { items: ChecklistItem[] }) {
       {items.map((i) => (
         <li key={i.label} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 py-3 first:pt-0 last:pb-0">
           <div>
-            <p className="text-sm font-medium text-navy-950">{i.label}</p>
+            <p className="text-sm font-medium text-ink-950">{i.label}</p>
             <p className="text-sm text-slate">
               {[kinds[i.type], i.documentDate && `dated ${when.date(i.documentDate)}`, i.maxAgeDays && `at most ${i.maxAgeDays} days old`].filter(Boolean).join(" · ")}
             </p>

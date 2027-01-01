@@ -1,15 +1,14 @@
 "use client";
 
 import { DownloadIcon } from "lucide-react";
-import { useId } from "react";
 import { z } from "zod";
 import { ConfirmButton, FormDialog } from "@/components/form/action-form";
 import { TextareaField } from "@/components/form/fields";
 import { SiteLink } from "@/components/site/site-link";
 import { Button } from "@/components/ui/button";
-import { Switch } from "@/components/ui/switch";
 import { PageHead, Panel } from "@/components/workspace/page";
 import { Loaded } from "@/components/workspace/state";
+import { SwitchRow } from "@/components/workspace/switch-row";
 import { useAction, useApi } from "@/hooks/use-api";
 import { useWhen } from "@/hooks/use-when";
 import { useLocale, useMessages } from "@/i18n/client";
@@ -22,25 +21,9 @@ import { PatientStatus } from "./shared";
 
 function ConsentSwitch({ consents, type, title, text }: { consents: ConsentView[]; type: ConsentType; title: string; text: string }) {
   const t = useMessages("patient").privacy;
-  const id = useId();
   const active = consents.find((c) => c.type === type && c.active);
   const change = useAction((on: boolean) => (on || !active ? api.post("/patient/consents", { type }) : api.post(`/patient/consents/${active.id}/revoke`)));
-  return (
-    <div className="flex items-start justify-between gap-6 py-5 first:pt-0 last:pb-0">
-      <div className="max-w-2xl">
-        <h3 id={`${id}t`} className="font-semibold">
-          {title}
-        </h3>
-        <p id={`${id}d`} className="mt-1 text-sm leading-6 text-slate">
-          {text}
-        </p>
-      </div>
-      <div className="flex shrink-0 items-center gap-3 pt-1 text-sm">
-        <span className="text-slate max-sm:sr-only">{active ? t.on : t.off}</span>
-        <Switch aria-labelledby={`${id}t`} aria-describedby={`${id}d`} checked={change.isPending ? change.variables : !!active} disabled={change.isPending} onCheckedChange={(on) => change.mutate(on)} />
-      </div>
-    </div>
-  );
+  return <SwitchRow title={title} text={text} on={change.isPending ? change.variables : !!active} state={active ? t.on : t.off} disabled={change.isPending} onChange={(on) => change.mutate(on)} />;
 }
 
 function DataRequests() {
@@ -116,7 +99,7 @@ export function Privacy() {
                       {sharing.map((c) => (
                         <li key={c.id} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-4">
                           <div>
-                            <p className={c.active ? "font-medium text-navy-950" : "text-slate"}>{c.hospitalName}</p>
+                            <p className={c.active ? "font-medium text-ink-950" : "text-slate"}>{c.hospitalName}</p>
                             <p className="text-sm text-slate">
                               {c.revokedAt ? fill(t.revoked, { from: when.date(c.grantedAt), to: when.date(c.revokedAt) }) : fill(t.granted, { date: when.date(c.grantedAt) })}
                             </p>
@@ -151,7 +134,7 @@ export function Privacy() {
                   <ul className="space-y-2 text-sm">
                     {basic.map((c) => (
                       <li key={c.id} className="flex flex-wrap justify-between gap-x-6 gap-y-1">
-                        <SiteLink href={c.type === "TERMS" ? "/terms" : "/privacy"} className="font-medium text-teal-700 underline underline-offset-4">
+                        <SiteLink href={c.type === "TERMS" ? "/terms" : "/privacy"} className="font-medium text-brand-700 underline underline-offset-4">
                           {t[c.type as "TERMS" | "PRIVACY"]}
                         </SiteLink>
                         <span className="text-slate">{fill(t.accepted, { date: when.date(c.grantedAt), version: c.policyVersion })}</span>

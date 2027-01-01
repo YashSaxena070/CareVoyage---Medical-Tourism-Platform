@@ -2,13 +2,13 @@ package com.carevoyage.inquiry.entity;
 
 import com.carevoyage.common.entity.BaseEntity;
 
-import lombok.Getter;
-import lombok.Setter;
-
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
+import lombok.Getter;
+import lombok.Setter;
+
 import java.time.Instant;
 import java.util.UUID;
 
@@ -29,5 +29,6 @@ public class InquiryHospital extends BaseEntity {
     private Instant respondedAt;
     private String declineReason;
     private Instant admittedAt;
+    private Instant treatmentStartedAt;
     private Instant dischargedAt;
 }

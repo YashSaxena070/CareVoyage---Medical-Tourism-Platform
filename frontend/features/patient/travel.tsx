@@ -7,6 +7,8 @@ import { ConfirmButton, FormDialog } from "@/components/form/action-form";
 import { CheckboxField, SelectField, TextField, TextareaField } from "@/components/form/fields";
 import { Facts } from "@/components/site/section";
 import { Button } from "@/components/ui/button";
+import { OpenDocument } from "@/components/workspace/documents";
+import { PlaceMap } from "@/components/map/place-map";
 import { PageHead, Panel } from "@/components/workspace/page";
 import { Empty, Loaded } from "@/components/workspace/state";
 import { useApi } from "@/hooks/use-api";
@@ -24,17 +26,17 @@ import { PatientStatus } from "./shared";
 
 /** Something the patient can ask for. The whole tile is one target. */
 const TILE =
-  "group flex h-full w-full items-start gap-4 rounded-xl border border-line bg-white p-5 text-start outline-none transition-colors hover:border-teal-600 hover:bg-teal-50 focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-60";
+  "group flex h-full w-full items-start gap-4 sheet rounded-3xl p-5 text-start outline-none transition-[box-shadow,translate] duration-300 hover:-translate-y-0.5 hover:shadow-float focus-visible:ring-3 focus-visible:ring-ring/60 disabled:pointer-events-none disabled:opacity-60";
 
 function TileContent({ icon, title, text }: { icon: ReactNode; title: string; text: string }) {
   return (
     <>
-      <span className="mt-0.5 text-teal-600 [&_svg]:size-5">{icon}</span>
+      <span className="mt-0.5 text-brand-600 [&_svg]:size-5">{icon}</span>
       <span className="flex-1">
-        <span className="block font-semibold text-navy-950">{title}</span>
+        <span className="block font-semibold text-ink-950">{title}</span>
         <span className="mt-0.5 block text-sm leading-6 text-slate">{text}</span>
       </span>
-      <ArrowRightIcon className="mt-1 size-4 shrink-0 text-teal-700 rtl:rotate-180" aria-hidden="true" />
+      <ArrowRightIcon className="mt-1 size-4 shrink-0 text-brand-700 rtl:rotate-180" aria-hidden="true" />
     </>
   );
 }
@@ -117,8 +119,9 @@ function Entry({ entry: e, last }: { entry: ItineraryEntry; last: boolean }) {
   add(t.flight, e.flightNumber && <span dir="ltr">{e.flightNumber}</span>);
   add(t.passengers, e.passengers && number(e.passengers, locale));
   add(t.guests, e.guests && number(e.guests, locale));
+  add(t.room, e.roomType);
   add(t.address, e.address);
-  add(t.provider, e.providerName ?? e.partnerName);
+  add(e.type === "FLIGHT" ? t.airline : t.provider, e.providerName ?? e.partnerName);
   add(
     t.driver,
     e.driverName && (
@@ -127,7 +130,7 @@ function Entry({ entry: e, last }: { entry: ItineraryEntry; last: boolean }) {
         {e.driverPhone && (
           <>
             {", "}
-            <a dir="ltr" className="text-teal-700 hover:underline" href={`tel:${e.driverPhone.replace(/[^+\d]/g, "")}`}>
+            <a dir="ltr" className="text-brand-700 hover:underline" href={`tel:${e.driverPhone.replace(/[^+\d]/g, "")}`}>
               {e.driverPhone}
             </a>
           </>
@@ -143,7 +146,7 @@ function Entry({ entry: e, last }: { entry: ItineraryEntry; last: boolean }) {
   return (
     <li className="relative pb-8 ps-8 last:pb-0">
       {!last && <span aria-hidden="true" className="absolute start-[0.4375rem] top-3 -bottom-2 w-0.5 bg-line" />}
-      <span aria-hidden="true" className={cn("absolute top-1.5 start-0 size-4 rounded-full border-2", live ? "border-teal-600 bg-teal-600" : "border-chart-muted bg-white")} />
+      <span aria-hidden="true" className={cn("absolute top-1.5 start-0 size-4 rounded-full border-2", live ? "border-brand-600 bg-brand-600" : "border-chart-muted bg-white")} />
       <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
         <div className="min-w-0">
           <p className="text-sm text-slate">
@@ -174,10 +177,15 @@ function Entry({ entry: e, last }: { entry: ItineraryEntry; last: boolean }) {
           {facts.map(([label, value]) => (
             <div key={label}>
               <dt className="text-slate">{label}</dt>
-              <dd className="font-medium text-navy-900">{value}</dd>
+              <dd className="font-medium text-ink-900">{value}</dd>
             </div>
           ))}
         </dl>
+      )}
+      {e.documentId && (
+        <div className="mt-4">
+          <OpenDocument id={e.documentId} filename={e.title} label={t.ticket} />
+        </div>
       )}
       {e.requestedByPatient && e.status === "REQUESTED" && (
         <ConfirmButton
@@ -230,6 +238,7 @@ export function Travel() {
                 <Empty title={t.none} text={t.noneText} />
               ) : (
                 <Panel title={t.plan}>
+                  {plan.places.length > 0 && <PlaceMap places={plan.places} className="mb-8" />}
                   <ol>
                     {plan.entries.map((e, i) => (
                       <Entry key={e.id} entry={e} last={i === plan.entries.length - 1} />

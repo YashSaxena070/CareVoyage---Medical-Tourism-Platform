@@ -20,6 +20,7 @@ import com.carevoyage.payment.entity.PaymentStatus;
 import com.carevoyage.payment.entity.Refund;
 import com.carevoyage.payment.entity.RefundStatus;
 import com.carevoyage.payment.gateway.PaymentGateway;
+import com.carevoyage.payment.gateway.PaymentGateways;
 import com.carevoyage.payment.repository.PaymentRepository;
 import com.carevoyage.payment.repository.RefundRepository;
 import com.carevoyage.user.entity.RoleCode;
@@ -46,7 +47,7 @@ public class RefundServiceImpl implements RefundService {
 
     private final RefundRepository refunds;
     private final PaymentRepository payments;
-    private final PaymentGateway gateway;
+    private final PaymentGateways gateways;
     private final RefundLedger ledger;
     private final UserRepository users;
     private final NotificationService notifications;
@@ -91,11 +92,11 @@ public class RefundServiceImpl implements RefundService {
             ledger.finish(r, true, admin);
         } else {
             long minor = p.getAmountInr().compareTo(r.getAmountInr()) == 0 ? p.getChargeAmountMinor() : Money.rounded(r.getAmountInr().multiply(p.getExchangeRate())).movePointRight(2).longValueExact();
-            PaymentGateway.GatewayRefund result = gateway.refund(p.getProviderPaymentId(), minor, id.toString());
+            PaymentGateway.GatewayRefund result = gateways.of(p.getProvider()).refund(p.getProviderPaymentId(), minor, id.toString());
             r.setProviderRefundId(result.refundId());
             refunds.saveAndFlush(r);
-            if (result.completed()) {
-                ledger.finish(r, true, admin);
+            if (result.status() != RefundStatus.PROCESSING) {
+                ledger.finish(r, result.status() == RefundStatus.COMPLETED, admin);
             }
         }
         return view(id);

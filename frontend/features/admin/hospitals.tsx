@@ -90,7 +90,7 @@ function Profile({ h }: { h: HospitalProfileView }) {
     <div className="grid items-start gap-6 xl:grid-cols-[1.6fr_1fr]">
       <div className="space-y-6">
         <Panel title="Profile">
-          <p className="font-medium text-navy-900">{h.summary}</p>
+          <p className="font-medium text-ink-900">{h.summary}</p>
           <p className="mt-4 leading-7 whitespace-pre-line">{h.description}</p>
           {h.facilities.length > 0 && (
             <>
@@ -103,7 +103,7 @@ function Profile({ h }: { h: HospitalProfileView }) {
           <Panel title="Photos">
             <ul className="grid gap-4 sm:grid-cols-2">
               {h.images.map((image) => (
-                <li key={image.id} className="overflow-hidden rounded-lg border border-line">
+                <li key={image.id} className="overflow-hidden rounded-2xl border border-line">
                   <div className="aspect-3/2 bg-mist">
                     <PrivatePhoto path={`/admin/hospital-images/${image.id}`} alt={image.caption ?? ""} />
                   </div>

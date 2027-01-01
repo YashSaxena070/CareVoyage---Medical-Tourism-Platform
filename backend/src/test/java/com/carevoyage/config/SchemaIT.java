@@ -18,10 +18,10 @@ class SchemaIT extends ApiTest {
     @Test
     void theAgreedTablesExist() {
         assertThat(jdbc.sql("SELECT table_name FROM information_schema.tables WHERE table_schema = 'public'").query(String.class).list()).contains(
-                "users", "roles", "permissions", "patient_profiles", "patient_consents", "identity_verifications", "hospitals", "hospital_accreditations", "doctors", "doctor_specialties",
+                "users", "roles", "permissions", "patient_profiles", "patient_journeys", "journey_history", "patient_consents", "identity_verifications", "hospitals", "hospital_accreditations", "doctors", "doctor_specialties",
                 "treatments", "treatment_benchmarks", "treatment_inquiries", "inquiry_documents", "medical_documents", "consultations", "consultation_slots", "treatment_assessments", "quotations",
                 "quotation_items", "coordinators", "patient_assignments", "tasks", "travel_bookings", "accommodations", "transport_bookings", "travel_itineraries", "payments", "invoices", "refunds",
-                "notifications", "conversations", "follow_ups", "reviews", "audit_logs", "currency_rates", "countries", "system_settings");
+                "patient_contacts", "airports", "payment_webhook_events", "notifications", "conversations", "follow_ups", "reviews", "audit_logs", "currency_rates", "countries", "system_settings");
     }
 
     @Test

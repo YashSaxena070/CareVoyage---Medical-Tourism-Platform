@@ -2,9 +2,8 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import { useId, useTransition, type ReactNode } from "react";
+import { BOX, BoxField, BoxSelect } from "@/components/box-field";
 import { Combobox, type ComboboxOption } from "@/components/combobox";
-import { Label } from "@/components/ui/label";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { useLocale, useMessages } from "@/i18n/client";
 import { countryName, currencyName } from "@/lib/format";
 import { savePlace } from "@/lib/preferences";
@@ -55,29 +54,22 @@ export function CompareForm({ values, treatments, countries, currencies, hospita
   };
 
   const select = (key: "country" | "currency" | "companions" | "hospital", label: string, options: [string, string][]) => (
-    <div>
-      <Label htmlFor={id + key} className="mb-1.5">
-        {label}
-      </Label>
-      <NativeSelect id={id + key} className="w-full bg-white" value={values[key]} onChange={(e) => change({ [key]: e.target.value })}>
-        {options.map(([value, text]) => (
-          <NativeSelectOption key={value} value={value}>
-            {text}
-          </NativeSelectOption>
-        ))}
-      </NativeSelect>
-    </div>
+    <BoxSelect id={id + key} label={label} value={values[key]} onChange={(e) => change({ [key]: e.target.value })}>
+      {options.map(([value, text]) => (
+        <option key={value} value={value}>
+          {text}
+        </option>
+      ))}
+    </BoxSelect>
   );
 
   return (
     <>
-      <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-        <div className="sm:col-span-2 lg:col-span-1">
-          <Label htmlFor={`${id}t`} className="mb-1.5">
-            {planner.treatment}
-          </Label>
+      <div className="enter grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
+        <BoxField id={`${id}t`} label={planner.treatment} className="sm:col-span-2 lg:col-span-2">
           <Combobox
             id={`${id}t`}
+            className={cn(BOX, "flex")}
             options={treatments}
             value={values.treatment}
             onChange={(treatment) => change({ treatment })}
@@ -85,7 +77,7 @@ export function CompareForm({ values, treatments, countries, currencies, hospita
             search={planner.treatmentSearch}
             empty={common.empty.title}
           />
-        </div>
+        </BoxField>
         {select("country", planner.country, places.map((c) => [c.code, c.name]))}
         {select("companions", planner.companions, planner.companionOptions.map((label, n) => [String(n), label]))}
         {select("currency", t.currency, currencies.map((c) => [c, `${c} – ${currencyName(c, locale)}`]))}

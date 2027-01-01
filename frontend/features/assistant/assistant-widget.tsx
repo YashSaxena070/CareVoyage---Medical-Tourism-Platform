@@ -66,22 +66,22 @@ export function AssistantWidget() {
 
   const last = messages.at(-1)?.answer;
   return (
-    <div className="no-print fixed end-4 bottom-4 z-40 flex flex-col items-end gap-3 sm:end-6 sm:bottom-6">
+    <div className="no-print fixed end-4 bottom-4 z-40 flex flex-col items-end gap-3 sm:end-7 sm:bottom-7">
       {open && (
         <section
           role="dialog"
           aria-labelledby="assistant-title"
           onKeyDown={(e) => e.key === "Escape" && close()}
-          className="flex h-[min(36rem,calc(100dvh-7rem))] w-[min(24rem,calc(100vw-2rem))] animate-in flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-[0_30px_80px_-30px_rgba(11,31,51,0.6)] duration-200 fade-in-0 slide-in-from-bottom-3"
+          className="flex h-[min(36rem,calc(100dvh-7rem))] w-[min(24rem,calc(100vw-2rem))] origin-bottom-right animate-in flex-col overflow-hidden rounded-3xl bg-white shadow-float ring-1 ring-line duration-300 fade-in-0 zoom-in-95 slide-in-from-bottom-4 rtl:origin-bottom-left"
         >
-          <header className="flex items-start justify-between gap-3 bg-navy-950 px-5 py-4 text-white">
+          <header className="violet flex items-start justify-between gap-3 px-5 py-4 text-white">
             <div>
               <h2 id="assistant-title" className="font-semibold">
                 {t.title}
               </h2>
-              <p className="mt-0.5 text-sm leading-5 text-white/75">{t.text}</p>
+              <p className="mt-0.5 text-sm leading-5 text-white">{t.text}</p>
             </div>
-            <button type="button" onClick={close} aria-label={common.close} className="-me-1.5 rounded-md p-1.5 text-white/80 outline-none hover:bg-white/10 hover:text-white focus-visible:ring-2 focus-visible:ring-teal-300">
+            <button type="button" onClick={close} aria-label={common.close} className="-me-1.5 rounded-full p-1.5 text-white outline-none hover:bg-white/20 focus-visible:ring-3 focus-visible:ring-white/70">
               <XIcon className="size-4.5" />
             </button>
           </header>
@@ -91,7 +91,7 @@ export function AssistantWidget() {
               <ul className="space-y-2">
                 {t.suggestions.map((s) => (
                   <li key={s}>
-                    <button type="button" onClick={() => ask(s)} className="rounded-full border border-teal-600/40 px-3.5 py-1.5 text-start text-sm text-teal-700 outline-none hover:bg-teal-50 focus-visible:ring-3 focus-visible:ring-ring/50">
+                    <button type="button" onClick={() => ask(s)} className="rounded-full border border-brand-600/40 px-3.5 py-1.5 text-start text-sm text-brand-700 outline-none hover:bg-brand-50 focus-visible:ring-3 focus-visible:ring-ring/50">
                       {s}
                     </button>
                   </li>
@@ -100,12 +100,12 @@ export function AssistantWidget() {
             )}
             {messages.map((message, i) => (
               <div key={i} className={cn("flex", message.role === "USER" && "justify-end")}>
-                <div className={cn("max-w-[88%] rounded-xl px-4 py-3", message.role === "USER" ? "rounded-se-sm bg-teal-700 text-white" : message.failed ? "rounded-ss-sm bg-red-50 text-red-700" : "rounded-ss-sm bg-mist")}>
+                <div className={cn("max-w-[88%] rounded-xl px-4 py-3", message.role === "USER" ? "rounded-se-sm bg-brand-700 text-white" : message.failed ? "rounded-ss-sm bg-red-50 text-red-700" : "rounded-ss-sm bg-mist")}>
                   <p className="whitespace-pre-line">{message.text}</p>
                   {!!message.answer?.links.length && (
                     <p className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1.5">
                       {message.answer.links.map((link) => (
-                        <SiteLink key={link.href} href={link.href} className="text-sm font-medium text-teal-700 underline underline-offset-4">
+                        <SiteLink key={link.href} href={link.href} className="text-sm font-medium text-brand-700 underline underline-offset-4">
                           {link.label}
                         </SiteLink>
                       ))}
@@ -144,7 +144,7 @@ export function AssistantWidget() {
                 }}
                 placeholder={t.placeholder}
                 aria-label={t.placeholder}
-                className="field-sizing-content max-h-32 min-h-10 flex-1 resize-none rounded-md border border-input px-3 py-2 text-[0.9375rem] outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                className="field-sizing-content max-h-32 min-h-10 flex-1 resize-none rounded-2xl border border-input px-3.5 py-2 text-[0.9375rem] outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
               />
               <Button type="submit" size="icon" aria-label={t.send} disabled={pending || !text.trim()}>
                 <SendIcon className="rtl:-scale-x-100" />
@@ -154,10 +154,19 @@ export function AssistantWidget() {
           </form>
         </section>
       )}
-      <Button ref={trigger} onClick={() => (open ? close() : setOpen(true))} aria-expanded={open} size="lg" className="rounded-full bg-navy-950 shadow-lg ring-1 ring-white/30 hover:bg-navy-800">
-        <MessageCircleQuestionMarkIcon aria-hidden="true" />
-        <span className={cn(open && "sr-only", "max-sm:sr-only")}>{t.open}</span>
-      </Button>
+      <button
+        ref={trigger}
+        type="button"
+        onClick={() => (open ? close() : setOpen(true))}
+        aria-expanded={open}
+        className="violet group/ask flex h-14 items-center rounded-full px-[1.0625rem] text-white shadow-[0_18px_40px_-14px_rgb(40_30_160/0.7)] ring-2 ring-white/70 outline-none focus-visible:ring-4 focus-visible:ring-brand-400"
+      >
+        {open ? <XIcon className="size-5.5" aria-hidden="true" /> : <MessageCircleQuestionMarkIcon className="size-5.5 transition-transform duration-500 group-hover/ask:-rotate-12" aria-hidden="true" />}
+        {/* The words slide out when the pointer or the keyboard reaches the button */}
+        <span className={cn("max-w-0 overflow-hidden font-medium whitespace-nowrap opacity-0 transition-all duration-500 ease-out", !open && "group-hover/ask:max-w-64 group-hover/ask:ps-2.5 group-hover/ask:opacity-100 group-focus-visible/ask:max-w-64 group-focus-visible/ask:ps-2.5 group-focus-visible/ask:opacity-100")}>
+          {t.open}
+        </span>
+      </button>
     </div>
   );
 }

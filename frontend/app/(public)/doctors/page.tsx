@@ -37,11 +37,11 @@ export default async function DoctorsPage({ searchParams }: PageProps<"/doctors"
           />
         )}
       </PageIntro>
-      <Section className="pt-12 md:pt-14">
+      <Section className="pt-10 md:pt-12">
         {result.items.length === 0 ? (
           <NoResults reset={nothingYet ? undefined : "/doctors"} />
         ) : (
-          <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          <ul data-reveal="list" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {result.items.map((d) => (
               <li key={d.id}>
                 <DoctorCard doctor={d} />

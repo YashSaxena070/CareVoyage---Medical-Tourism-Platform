@@ -11,44 +11,68 @@ import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { Progress } from "@/components/ui/progress";
 import { useAction, useRefresh } from "@/hooks/use-api";
 import { useWhen } from "@/hooks/use-when";
-import { useMessages } from "@/i18n/client";
+import { useLocale, useMessages } from "@/i18n/client";
 import { fill } from "@/i18n/text";
 import { upload } from "@/lib/api";
-import { fileSize } from "@/lib/format";
+import { fileSize, number } from "@/lib/format";
 import { dayIn } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { openDocument } from "@/services/documents";
 import type { DocumentType, DocumentView } from "@/types/api";
 import { Empty } from "./state";
+import { Status } from "./status";
 
 const ACCEPTED = /\.(pdf|jpe?g|png|dcm|dicom)$/i;
 const MAX_BYTES = 15 * 1024 * 1024;
 
-export function OpenDocument({ id, filename }: { id: string; filename: string }) {
+export function OpenDocument({ id, filename, label }: { id: string; filename: string; label?: string }) {
   const t = useMessages("workspace").file;
   const open = useAction(() => openDocument(id));
   return (
-    <Button variant="outline" size="sm" disabled={open.isPending} onClick={() => open.mutate()} aria-label={fill(t.openNamed, { name: filename })}>
-      {t.open}
+    <Button variant="outline" size="sm" disabled={open.isPending} onClick={() => open.mutate()} aria-label={label ? `${label}: ${filename}` : fill(t.openNamed, { name: filename })}>
+      {label ?? t.open}
     </Button>
   );
 }
 
+interface DocumentListProps {
+  documents: DocumentView[];
+  /** Shows whether the agency has accepted a document. Hospitals only ever receive accepted ones. */
+  reviews?: boolean;
+  remove?: (id: string) => Promise<unknown>;
+  extra?: (document: DocumentView) => ReactNode;
+  empty?: ReactNode;
+}
+
 /** Files with their type and date. The link to a file is made only when somebody opens it. */
-export function DocumentList({ documents, remove, extra, empty }: { documents: DocumentView[]; remove?: (id: string) => Promise<unknown>; extra?: (document: DocumentView) => ReactNode; empty?: ReactNode }) {
+export function DocumentList({ documents, reviews, remove, extra, empty }: DocumentListProps) {
   const t = useMessages("workspace");
+  const locale = useLocale();
   const when = useWhen();
   if (documents.length === 0) return typeof empty === "string" || empty === undefined ? <Empty title={empty ?? t.file.none} /> : empty;
   return (
     <ul className="divide-y divide-line">
       {documents.map((d) => (
         <li key={d.id} className="flex flex-wrap items-center gap-x-4 gap-y-3 py-3.5">
-          <FileTextIcon className="size-5 shrink-0 text-teal-600" aria-hidden="true" />
+          <FileTextIcon className="size-5 shrink-0 text-brand-600" aria-hidden="true" />
           <div className="min-w-48 flex-1">
-            <p className="font-medium break-all text-navy-950">{d.filename}</p>
+            <p className="font-medium break-all text-ink-950">{d.filename}</p>
             <p className="mt-0.5 text-sm text-slate">
-              {[t.documents[d.type], d.reportDate ? fill(t.file.dated, { date: when.date(d.reportDate) }) : fill(t.file.added, { date: when.date(d.uploadedAt) }), fileSize(d.sizeBytes)].join(" · ")}
+              {[t.documents[d.type], d.reportDate ? fill(t.file.dated, { date: when.date(d.reportDate) }) : fill(t.file.added, { date: when.date(d.uploadedAt) }), d.pageCount && fill(t.file.pages, { count: number(d.pageCount, locale) }), fileSize(d.sizeBytes)]
+                .filter(Boolean)
+                .join(" · ")}
             </p>
+            {reviews && (
+              <div className="mt-1.5 text-sm">
+                <Status value={d.reviewStatus} label={t.file.review[d.reviewStatus]} />
+                {d.reviewReason && (
+                  <p dir="auto" className="mt-1 max-w-2xl leading-6">
+                    {d.reviewReason}
+                  </p>
+                )}
+                {d.replaced && <p className="mt-0.5 text-slate">{t.file.replaced}</p>}
+              </div>
+            )}
           </div>
           <div className="flex flex-wrap gap-2">
             {extra?.(d)}
@@ -142,12 +166,12 @@ export function UploadForm({ path, types, withDate, onUploaded }: { path: string
           choose(e.dataTransfer.files[0]);
         }}
         className={cn(
-          "flex cursor-pointer flex-col items-center gap-1 rounded-lg border border-dashed border-input bg-mist px-4 py-6 text-center text-sm transition-colors hover:border-teal-600 has-focus-visible:ring-3 has-focus-visible:ring-ring/50 sm:col-span-2",
-          over && "border-teal-600 bg-teal-50",
+          "flex cursor-pointer flex-col items-center gap-1 rounded-lg border border-dashed border-input bg-mist px-4 py-6 text-center text-sm transition-colors hover:border-brand-600 has-focus-visible:ring-3 has-focus-visible:ring-ring/50 sm:col-span-2",
+          over && "border-brand-600 bg-brand-50",
         )}
       >
-        <UploadIcon className="mb-1 size-5 text-teal-600" aria-hidden="true" />
-        <span className="font-medium break-all text-navy-950">{file ? file.name : `${t.choose} ${t.drop}`}</span>
+        <UploadIcon className="mb-1 size-5 text-brand-600" aria-hidden="true" />
+        <span className="font-medium break-all text-ink-950">{file ? file.name : `${t.choose} ${t.drop}`}</span>
         <span className="text-slate">{file ? `${fileSize(file.size)} · ${t.change}` : t.limits}</span>
         <input ref={input} id={`${id}f`} type="file" accept=".pdf,.jpg,.jpeg,.png,.dcm,.dicom" className="sr-only" aria-describedby={error ? `${id}e` : undefined} onChange={(e) => choose(e.target.files?.[0])} />
       </label>

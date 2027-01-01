@@ -2,10 +2,11 @@
 
 import { ArrowRightIcon } from "lucide-react";
 import Link from "next/link";
+import { OrganPicture, Orbs } from "@/components/site/decor";
 import { Button } from "@/components/ui/button";
 import { Journey } from "@/components/workspace/journey";
 import { Metrics } from "@/components/workspace/metrics";
-import { PageHead, Panel } from "@/components/workspace/page";
+import { Notice, PageHead, Panel } from "@/components/workspace/page";
 import { useAccount } from "@/components/workspace/session";
 import { Loaded } from "@/components/workspace/state";
 import { useApi } from "@/hooks/use-api";
@@ -15,6 +16,7 @@ import { fill } from "@/i18n/text";
 import { number } from "@/lib/format";
 import type { NextAction, PatientDashboard } from "@/types/api";
 import { CoordinatorCard } from "./coordinator-card";
+import { PatientStatus } from "./shared";
 
 /** One thing first: the most important step stands out, the others follow as a short list. */
 function NextSteps({ actions }: { actions: NextAction[] }) {
@@ -23,28 +25,28 @@ function NextSteps({ actions }: { actions: NextAction[] }) {
   const texts = t.actions as Record<string, { title: string; text: string; button: string } | undefined>;
   const [first, ...rest] = actions.map((a) => ({ link: a.link, ...(texts[a.code] ?? { title: a.title, text: a.detail, button: common.actions.details }) }));
   return (
-    <section className="rounded-xl bg-navy-950 px-6 py-7 text-white sm:px-8">
-      <h2 className="text-sm text-teal-300">{t.overview.next}</h2>
+    <section className="window window-night rounded-[2rem] px-6 py-8 text-white sm:p-10">
+      <Orbs night />
+      <OrganPicture model="dna" size="poster" className="bob absolute -end-10 -top-6 -z-10 hidden w-88 sm:block" />
+      <h2 className="text-sm text-brand-200">{t.overview.next}</h2>
       {first ? (
-        <div className="mt-2 flex flex-wrap items-end justify-between gap-x-8 gap-y-5">
-          <div className="max-w-xl">
-            <p className="font-heading text-2xl leading-snug font-medium sm:text-[1.75rem]">{first.title}</p>
-            <p className="mt-2 leading-7 text-white/80">{first.text}</p>
-          </div>
-          <Button asChild size="lg" className="bg-white text-navy-950 hover:bg-teal-50">
+        <div className="mt-3 sm:max-w-[68%]">
+          <p className="text-3xl leading-tight font-medium tracking-tight sm:text-4xl">{first.title}</p>
+          <p className="mt-3 leading-7 text-white/90">{first.text}</p>
+          <Button asChild size="lg" className="mt-6 bg-white text-ink-950 hover:bg-brand-100">
             <Link href={first.link}>{first.button}</Link>
           </Button>
         </div>
       ) : (
-        <p className="mt-2 text-lg leading-8">{t.overview.nextNone}</p>
+        <p className="mt-3 text-xl leading-8 sm:max-w-[68%]">{t.overview.nextNone}</p>
       )}
       {rest.length > 0 && (
-        <ul className="mt-7 divide-y divide-white/15 border-t border-white/15">
+        <ul className="mt-8 grid gap-2">
           {rest.map((a, i) => (
             <li key={i}>
-              <Link href={a.link} className="group flex items-center justify-between gap-4 rounded-md py-3.5 outline-none focus-visible:ring-3 focus-visible:ring-teal-300">
-                <span className="font-medium group-hover:underline">{a.title}</span>
-                <ArrowRightIcon className="size-4 shrink-0 text-teal-300 rtl:rotate-180" aria-hidden="true" />
+              <Link href={a.link} className="glass-light group flex items-center justify-between gap-4 rounded-2xl px-5 py-3.5 outline-none focus-visible:ring-3 focus-visible:ring-brand-300">
+                <span className="font-medium">{a.title}</span>
+                <ArrowRightIcon className="size-4 shrink-0 text-brand-200 transition-transform group-hover:translate-x-0.5 rtl:rotate-180" aria-hidden="true" />
               </Link>
             </li>
           ))}
@@ -72,7 +74,7 @@ export function PatientOverview() {
                 <Panel title={t.overview.consultation}>
                   <div className="flex flex-wrap items-end justify-between gap-4">
                     <p>
-                      <span className="block font-heading text-2xl font-medium text-navy-950">{when.longDate(d.nextConsultationAt)}</span>
+                      <span className="block text-3xl font-medium tracking-tight text-ink-950">{when.longDate(d.nextConsultationAt)}</span>
                       <span className="mt-1 block text-slate">
                         {when.time(d.nextConsultationAt)} ({when.zone(d.nextConsultationAt)})
                       </span>
@@ -93,8 +95,10 @@ export function PatientOverview() {
               />
               <CoordinatorCard writeLink />
             </div>
-            <Panel title={t.overview.journey} className="h-fit">
-              <Journey stages={d.timeline} labels={t.stages} />
+            <Panel title={t.overview.journey} text={fill(t.overview.caseId, { id: d.journey.caseId })} action={<PatientStatus kind="journey" value={d.journey.status} />} className="h-fit">
+              {d.journey.status === "ON_HOLD" && <Notice tone="warn" title={t.overview.paused} className="mb-5" />}
+              {d.journey.status === "CANCELLED" && <Notice title={t.overview.ended} className="mb-5" />}
+              <Journey journey={d.journey} labels={t.stages} />
             </Panel>
           </div>
         )}

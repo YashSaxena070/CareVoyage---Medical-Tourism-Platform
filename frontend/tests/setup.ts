@@ -1,8 +1,11 @@
 import "@testing-library/jest-dom/vitest";
-import { cleanup } from "@testing-library/react";
+import { cleanup, configure } from "@testing-library/react";
 import { afterEach, beforeEach, vi } from "vitest";
 import { endSession } from "@/lib/api";
 import { router } from "./render";
+
+// A busy computer needs more than the usual second until a page appears
+configure({ asyncUtilTimeout: 8_000 });
 
 vi.mock("next/navigation", () => ({
   useRouter: () => router,

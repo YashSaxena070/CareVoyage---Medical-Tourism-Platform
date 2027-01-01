@@ -17,7 +17,7 @@ import { api } from "@/lib/api";
 import { languageName } from "@/lib/format";
 import type { DocumentView, InquiryCaseView, InquiryDetail as Detail, InquiryStatus } from "@/types/api";
 import { chosenDocuments, chosenHospitals } from "@/validations/patient";
-import { MEDICAL_TYPES } from "./documents";
+import { MEDICAL_TYPES, ReplaceDocument } from "./documents";
 import { MissingDocuments, PatientStatus, useTreatmentName } from "./shared";
 
 const ENDED: InquiryStatus[] = ["COMPLETED", "CLOSED", "CANCELLED"];
@@ -27,7 +27,7 @@ function ConsentForm({ inquiry }: { inquiry: Detail }) {
   const t = useMessages("patient").inquiries;
   const proposed = inquiry.cases.filter((c) => c.status === "PROPOSED");
   return (
-    <Panel title={t.consent} text={t.consentText} className="border-teal-600">
+    <Panel title={t.consent} text={t.consentText} className="border-brand-600">
       <ActionForm
         schema={chosenHospitals(t.consentNone)}
         values={{ hospitalIds: [] as string[] }}
@@ -46,7 +46,7 @@ function ConsentForm({ inquiry }: { inquiry: Detail }) {
                 value: c.hospitalId,
                 label: `${c.hospitalName}, ${c.city}`,
                 hint: (
-                  <SiteLink href={`/hospitals/${c.hospitalSlug}`} target="_blank" className="font-medium text-teal-700 underline underline-offset-4">
+                  <SiteLink href={`/hospitals/${c.hospitalSlug}`} target="_blank" className="font-medium text-brand-700 underline underline-offset-4">
                     {t.profile}
                   </SiteLink>
                 ),
@@ -71,7 +71,7 @@ function CaseRow({ c }: { c: InquiryCaseView }) {
   return (
     <li className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-4">
       <div className="min-w-0">
-        <SiteLink href={`/hospitals/${c.hospitalSlug}`} target="_blank" className="font-medium text-navy-950 hover:text-teal-700">
+        <SiteLink href={`/hospitals/${c.hospitalSlug}`} target="_blank" className="font-medium text-ink-950 hover:text-brand-700">
           {c.hospitalName}, {c.city}
         </SiteLink>
         <PatientStatus kind="case" value={c.status} className="mt-1 flex" />
@@ -184,9 +184,10 @@ export function InquiryDetail({ id }: { id: string }) {
                 )}
               </Panel>
               <Panel title={t.documents} text={t.documentsText}>
-                <DocumentList documents={inquiry.documents} empty={t.documentsNone} />
+                <DocumentList documents={inquiry.documents} reviews extra={(d) => <ReplaceDocument document={d} />} empty={t.documentsNone} />
               </Panel>
-              {!ended && <AttachDocuments inquiry={inquiry} />}
+              {/* Papers from the time after the treatment still belong to it */}
+              {(!ended || summary.status === "COMPLETED") && <AttachDocuments inquiry={inquiry} />}
               <Panel title={t.about}>
                 <Facts
                   items={[

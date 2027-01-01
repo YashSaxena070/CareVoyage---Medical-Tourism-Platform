@@ -54,7 +54,7 @@ class AccessControlIT extends ApiTest {
 
     /** Any signed-in account may call these. The service checks the single record or works on the caller's own data. */
     private static final Set<String> OWN_RECORDS = Set.of("POST /api/v1/auth/mfa/disable", "POST /api/v1/auth/logout-all", "GET /api/v1/auth/sessions", "DELETE /api/v1/auth/sessions/{id}",
-            "POST /api/v1/auth/change-password", "GET /api/v1/auth/me", "GET /api/v1/notifications", "POST /api/v1/notifications/{id}/read", "POST /api/v1/notifications/read-all",
+            "POST /api/v1/auth/change-password", "GET /api/v1/auth/me", "GET /api/v1/notifications", "POST /api/v1/notifications/{id}/read", "POST /api/v1/notifications/read-all", "GET /api/v1/notifications/email-choices", "PUT /api/v1/notifications/email-choices",
             "GET /api/v1/documents/{id}/download-url", "POST /api/v1/consultations/{id}/join", "POST /api/v1/consultations/{id}/cancel");
 
     @Autowired

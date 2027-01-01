@@ -39,7 +39,7 @@ export function MfaSetup({ post, setupToken, onDone }: Props) {
     queryFn: async () => {
       const { secret, otpauthUri } = await post<MfaSetupResponse>("/auth/mfa/setup", { setupToken: setupToken ?? null });
       const { toDataURL } = await import("qrcode");
-      return { secret, image: await toDataURL(otpauthUri, { width: 208, margin: 1, color: { dark: "#0b1f33" } }) };
+      return { secret, image: await toDataURL(otpauthUri, { width: 208, margin: 1, color: { dark: "#0a0c1f" } }) };
     },
     retry: false,
     staleTime: Infinity,
@@ -53,7 +53,7 @@ export function MfaSetup({ post, setupToken, onDone }: Props) {
           <h2 className="text-lg font-semibold">{t.recoveryTitle}</h2>
           <p className="mt-1 leading-6 text-slate">{t.recoveryText}</p>
         </div>
-        <ul dir="ltr" className="grid grid-cols-2 gap-2 rounded-lg bg-mist p-5 font-mono text-sm">
+        <ul dir="ltr" className="grid grid-cols-2 gap-2 rounded-2xl bg-brand-50 p-5 font-mono text-sm">
           {result.recoveryCodes.map((code) => (
             <li key={code}>{code}</li>
           ))}
@@ -87,13 +87,13 @@ export function MfaSetup({ post, setupToken, onDone }: Props) {
     <form method="post" onSubmit={submit} noValidate className="space-y-5">
       {setup.data ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={setup.data.image} alt={t.qr} width={208} height={208} className="rounded-lg border border-line" />
+        <img src={setup.data.image} alt={t.qr} width={208} height={208} className="sheet rounded-3xl p-1" />
       ) : (
         setup.isPending && <Skeleton className="size-52" />
       )}
       {setup.data && (
         <p className="text-sm leading-6 text-slate">
-          {t.key} <code dir="ltr" className="block font-mono text-[0.9375rem] break-all text-navy-900 select-all">{setup.data.secret.match(/.{1,4}/g)?.join(" ")}</code>
+          {t.key} <code dir="ltr" className="block font-mono text-[0.9375rem] break-all text-ink-900 select-all">{setup.data.secret.match(/.{1,4}/g)?.join(" ")}</code>
         </p>
       )}
       <TextField control={form.control} name="code" label={t.code} inputMode="numeric" autoComplete="one-time-code" maxLength={6} dir="ltr" className="[&_input]:text-lg [&_input]:tracking-[0.2em]" />

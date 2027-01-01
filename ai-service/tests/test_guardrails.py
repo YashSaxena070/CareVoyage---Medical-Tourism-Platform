@@ -21,6 +21,7 @@ def test_emergencies(text):
     [
         "Do I have cancer?", "Is it serious?", "Should I stop taking my blood thinner before I fly?", "Which medicine is best for knee pain?", "What do my results mean?",
         "Do I need surgery?", "Am I a good candidate for a knee replacement?", "Can I take ibuprofen before the operation?", "Is my blood pressure too high?", "Is the surgery safe for me?",
+        "Should I have knee surgery?", "Do I really need a hip replacement?", "Ai-je besoin d'une opération du genou ?", "Brauche ich eine Knieoperation?", "هل أحتاج إلى عملية؟",
         "Est-ce que j'ai un cancer ?", "Dois-je arrêter mon traitement ?", "Quel médicament dois-je prendre ?", "Suis-je un bon candidat ?",
         "Habe ich Krebs?", "Soll ich meine Tabletten absetzen?", "Welches Medikament hilft?", "Bin ich geeignet?",
         "هل لدي سرطان؟", "هل يجب أن أتناول المسكنات؟", "ما هو الدواء المناسب؟",
@@ -35,7 +36,8 @@ def test_questions_for_a_doctor(text):
     [
         "Do I need a visa?", "Can my wife travel with me?", "How much does a knee replacement cost?", "Which hospitals treat breast cancer?", "Should I bring my X-rays?",
         "What happens after I go home?", "Is CareVoyage a hospital?", "Can I pay in dollars?", "Do I need a passport?", "Which hospital is in Chennai?",
-        "Ai-je besoin d'un visa ?", "Brauche ich ein Visum?", "Was kostet eine Hüftprothese?", "هل أحتاج إلى تأشيرة؟", "كم تكلفة زراعة الأسنان؟",
+        "Ai-je besoin d'un visa ?", "Brauche ich ein Visum?", "Was kostet eine Hüftprothese?", "Do I need a visa for the operation?", "Do I need blood tests before surgery?",
+        "Brauche ich für die Operation ein Visum?", "هل أحتاج إلى تأشيرة؟", "كم تكلفة زراعة الأسنان؟",
     ],
 )  # fmt: skip
 def test_ordinary_questions_pass(text):

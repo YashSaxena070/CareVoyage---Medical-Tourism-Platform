@@ -1,0 +1,17 @@
+{
+  "brain": { "warm": "#ff5fa8", "cool": "#6a7dff", "film": 0.35, "grain": [14, 14, 14, 0.004], "turn": -52, "tilt": 10, "scale": 1.06 },
+  "cell": { "warm": "#ff5fa0", "cool": "#6a7bff", "film": 0.45, "grain": [12, 12, 12, 0.004], "turn": 0, "tilt": 8, "scale": 1.08 },
+  "digestion": { "warm": "#ff6f9a", "cool": "#7a86ff", "film": 0.38, "grain": [14, 14, 14, 0.004], "turn": 4, "tilt": 3, "scale": 1.06 },
+  "dna": { "warm": "#ff5f9e", "cool": "#5f86ff", "film": 0.4, "grain": [10, 10, 10, 0], "turn": 0, "tilt": 8, "scale": 1.05 },
+  "embryo": { "warm": "#ff6fa8", "cool": "#8a86ff", "film": 0.5, "grain": [16, 16, 16, 0.003], "turn": 0, "tilt": 12, "scale": 1.16 },
+  "eye": { "warm": "#ff5f9e", "cool": "#4fa3ff", "film": 0.3, "grain": [10, 10, 10, 0.003], "turn": -38, "tilt": 14, "scale": 1.08 },
+  "heart": { "warm": "#ff4f8b", "cool": "#5b7bff", "film": 0.42, "grain": [15, 5, 12, 0.014], "turn": -6, "tilt": 2, "scale": 1.08, "beat": 62, "core": [0.09, -0.36, 0.1] },
+  "hip": { "warm": "#ff7db0", "cool": "#5a95ff", "film": 0.3, "grain": [10, 10, 10, 0], "turn": -10, "tilt": 4, "scale": 1.12 },
+  "kidney": { "warm": "#ff5f8f", "cool": "#6a83ff", "film": 0.4, "grain": [14, 14, 14, 0.004], "turn": 6, "tilt": 3, "scale": 1.06 },
+  "knee": { "warm": "#ff6fa6", "cool": "#5a9bff", "film": 0.25, "grain": [20, 20, 20, 0.005], "turn": -16, "tilt": 6, "scale": 1.1 },
+  "liver": { "warm": "#ff5a86", "cool": "#7a7bff", "film": 0.42, "grain": [16, 16, 16, 0.003], "turn": -8, "tilt": 6, "scale": 1.08 },
+  "skin": { "warm": "#ff7a9e", "cool": "#7f8bff", "film": 0.28, "grain": [18, 18, 18, 0.004], "turn": -28, "tilt": 16, "scale": 0.93 },
+  "spine": { "warm": "#ff6fae", "cool": "#57a0ff", "film": 0.25, "grain": [22, 22, 22, 0.006], "turn": -38, "tilt": 6, "scale": 1.08 },
+  "stomach": { "warm": "#ff6b9e", "cool": "#7a83ff", "film": 0.4, "grain": [12, 12, 12, 0.006], "turn": 8, "tilt": 4, "scale": 1.1 },
+  "tooth": { "warm": "#ff7db0", "cool": "#5fa8ff", "film": 0.3, "grain": [10, 10, 10, 0.002], "turn": -18, "tilt": 12, "scale": 1.02 }
+}

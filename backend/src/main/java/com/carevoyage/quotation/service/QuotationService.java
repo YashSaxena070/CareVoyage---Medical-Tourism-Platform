@@ -8,6 +8,7 @@ import com.carevoyage.quotation.dto.QuotationDtos.QuotationRequest;
 import com.carevoyage.quotation.dto.QuotationDtos.QuotationView;
 import com.carevoyage.quotation.entity.QuotationStatus;
 
+import java.time.LocalDate;
 import java.util.UUID;
 
 public interface QuotationService {
@@ -21,6 +22,9 @@ public interface QuotationService {
 
     /** Hospital staff confirm the prices, the treating doctor confirms the clinical content. */
     QuotationView confirm(AuthUser me, UUID id);
+
+    /** A longer or shorter time to decide. The prices of a sent quotation never change. */
+    QuotationView changeValidity(AuthUser me, UUID id, LocalDate validUntil);
 
     QuotationView withdraw(AuthUser me, UUID id, String reason);
 

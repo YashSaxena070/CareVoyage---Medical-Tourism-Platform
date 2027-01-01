@@ -4,9 +4,6 @@ import com.carevoyage.common.crypto.EncryptedString;
 import com.carevoyage.common.entity.BaseEntity;
 import com.carevoyage.common.util.Zones;
 
-import lombok.Getter;
-import lombok.Setter;
-
 import jakarta.persistence.Column;
 import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
@@ -16,8 +13,15 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import lombok.Getter;
+import lombok.Setter;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
 import java.time.Instant;
 import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 
 @Getter
@@ -48,6 +52,10 @@ public class User extends BaseEntity {
     private Instant lastLoginAt;
     private Instant passwordChangedAt = Instant.now();
     private boolean whatsappOptIn;
+
+    /** Topics this person does not want by email. */
+    @JdbcTypeCode(SqlTypes.ARRAY)
+    private List<String> emailOff = new ArrayList<>();
 
     @Column(name = "is_demo")
     private boolean demo;

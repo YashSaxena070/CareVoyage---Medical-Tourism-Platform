@@ -1,23 +1,26 @@
 package com.carevoyage.coordinator.dto;
 
 import com.carevoyage.coordinator.entity.AssignmentMethod;
+import com.carevoyage.coordinator.entity.ContactChannel;
 import com.carevoyage.coordinator.entity.TaskPriority;
 import com.carevoyage.coordinator.entity.TaskStatus;
 import com.carevoyage.coordinator.entity.TaskType;
+import com.carevoyage.patient.dto.JourneyDtos.JourneyDetail;
 import com.carevoyage.patient.dto.PatientDtos.PatientProfileView;
 import com.carevoyage.patient.entity.JourneyStage;
-import com.carevoyage.patient.service.JourneyService.StageView;
+import com.carevoyage.patient.entity.JourneyStatus;
 import com.carevoyage.user.entity.RoleCode;
 import com.carevoyage.verification.entity.VerificationStatus;
-
-import org.jspecify.annotations.Nullable;
 
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.PastOrPresent;
 import jakarta.validation.constraints.Size;
+import org.jspecify.annotations.Nullable;
+
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -52,10 +55,11 @@ public final class CoordinatorDtos {
     }
 
     public record AgencyPatientRow(UUID id, String fullName, String patientNumber, String countryName, String preferredLanguage, VerificationStatus verificationStatus,
-                                   JourneyStage journeyStage, @Nullable String coordinatorName, int openInquiries, int openTasks, int unreadMessages, Instant registeredAt) {
+                                   String caseId, JourneyStage journeyStage, JourneyStatus journeyStatus, Instant stageSince, boolean stageLate, @Nullable String coordinatorName, int openInquiries,
+                                   int openTasks, int unreadMessages, int documentsToReview, Instant registeredAt) {
     }
 
-    public record AgencyPatientDetail(PatientProfileView profile, AgencyPatientRow summary, List<StageView> timeline, List<AssignmentView> assignments,
+    public record AgencyPatientDetail(PatientProfileView profile, AgencyPatientRow summary, JourneyDetail journey, List<AssignmentView> assignments,
                                       boolean aiConsent, boolean accountActive) {
     }
 
@@ -64,7 +68,7 @@ public final class CoordinatorDtos {
 
     public record TaskView(UUID id, @Nullable UUID patientId, @Nullable String patientName, @Nullable String patientPhone, @Nullable String patientTimeZone, @Nullable UUID assigneeId, @Nullable String assigneeName,
                            @Nullable String createdByName, TaskType type, String title, @Nullable String detail, TaskPriority priority, TaskStatus status, @Nullable Instant dueAt,
-                           boolean overdue, @Nullable Instant completedAt, Instant createdAt) {
+                           boolean overdue, @Nullable Instant completedAt, Instant createdAt, @Nullable Instant escalatedAt, @Nullable String escalationReason) {
     }
 
     public record TaskRequest(UUID patientId, UUID assigneeId, @NotNull TaskType type, @NotBlank @Size(max = 200) String title, @Size(max = 1000) String detail,
@@ -72,6 +76,13 @@ public final class CoordinatorDtos {
     }
 
     public record TaskStatusRequest(@NotNull TaskStatus status) {
+    }
+
+    public record EscalationRequest(@NotBlank @Size(max = 500) String reason) {
+    }
+
+    /** A call, a visit or a message outside the platform. Without a time it happened now. */
+    public record ContactRequest(@NotNull ContactChannel channel, boolean fromPatient, @NotBlank @Size(max = 2000) String summary, @PastOrPresent Instant contactedAt) {
     }
 
     public record TeamMember(UUID userId, String fullName, RoleCode role) {

@@ -8,6 +8,7 @@ import org.springframework.stereotype.Component;
 import java.time.Instant;
 import java.util.Deque;
 import java.util.List;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentLinkedDeque;
 
 /** Keeps the latest emails in memory when no mail server is configured. Never active in production. */
@@ -23,7 +24,7 @@ public class DevOutbox implements EmailSender {
     private final Deque<OutboxEmail> emails = new ConcurrentLinkedDeque<>();
 
     @Override
-    public String send(String to, String title, String body, String link) {
+    public String send(UUID id, String to, String title, String body, String link) {
         emails.addFirst(new OutboxEmail(to, title, body, link, Instant.now()));
         while (emails.size() > LIMIT) {
             emails.removeLast();

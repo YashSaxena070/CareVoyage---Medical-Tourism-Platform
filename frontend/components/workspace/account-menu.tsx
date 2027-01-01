@@ -26,14 +26,14 @@ export function AccountMenu() {
   const leave = () => endVisit().catch((error: unknown) => toast.error(errorText(error)));
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger aria-label={fill(t.button, { name: account.fullName })} className="flex h-11 items-center gap-2.5 rounded-md px-2 text-sm font-medium outline-none hover:bg-mist focus-visible:ring-3 focus-visible:ring-ring/50 aria-expanded:bg-mist">
+      <DropdownMenuTrigger aria-label={fill(t.button, { name: account.fullName })} className="flex h-11 items-center gap-2.5 rounded-full px-1.5 pe-3 text-sm font-medium outline-none hover:bg-brand-50 focus-visible:ring-3 focus-visible:ring-ring/60 aria-expanded:bg-brand-50">
         <Monogram name={account.fullName} className="size-8 text-xs" />
         <span className="hidden max-w-48 truncate sm:block">{account.fullName}</span>
         <ChevronDownIcon className="size-4 text-slate" aria-hidden="true" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-64">
         <DropdownMenuLabel className="font-normal">
-          <span className="block font-semibold text-navy-950">{account.fullName}</span>
+          <span className="block font-semibold text-ink-950">{account.fullName}</span>
           <span className="block truncate text-slate">{account.email}</span>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />

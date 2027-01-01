@@ -35,8 +35,8 @@ export function useAfterSignIn() {
 export function AuthHeading({ title, text }: { title: string; text?: ReactNode }) {
   return (
     <div className="mb-8">
-      <h1 className="display text-4xl">{title}</h1>
-      {text && <p className="mt-3 leading-7 text-slate">{text}</p>}
+      <h1 className="display text-[2.6rem] sm:text-5xl">{title}</h1>
+      {text && <p className="mt-4 text-lg leading-7 text-ink-800">{text}</p>}
     </div>
   );
 }

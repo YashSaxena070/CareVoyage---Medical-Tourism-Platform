@@ -95,10 +95,10 @@ function Booking({ booking: b }: { booking: PartnerBooking }) {
   const when = useWhen();
   const Icon = KIND_ICONS[b.kind];
   return (
-    <article className="rounded-xl border border-line bg-white p-5 sm:p-6">
+    <article className="sheet rounded-3xl p-5 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
         <div className="flex gap-4">
-          <Icon className="mt-1 size-5 shrink-0 text-teal-600" aria-hidden="true" />
+          <Icon className="mt-1 size-5 shrink-0 text-brand-600" aria-hidden="true" />
           <div>
             <h2 className="text-lg font-semibold">{b.checkIn ? `${when.date(b.checkIn)} to ${when.date(b.checkOut)}` : b.startsAt ? dateTime(b.startsAt, "en", INDIA) : "No date yet"}</h2>
             <p className="mt-0.5 text-slate">{b.label}</p>
@@ -113,7 +113,7 @@ function Booking({ booking: b }: { booking: PartnerBooking }) {
           [
             "Phone",
             b.guestPhone && (
-              <a href={`tel:${b.guestPhone.replace(/[^+\d]/g, "")}`} className="text-teal-700 hover:underline">
+              <a href={`tel:${b.guestPhone.replace(/[^+\d]/g, "")}`} className="text-brand-700 hover:underline">
                 {b.guestPhone}
               </a>
             ),
