@@ -7,7 +7,7 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>4.1.4</version>
+        <version>4.2.1</version>
         <relativePath/>
     </parent>
 
@@ -20,8 +20,8 @@
     <properties>
         <java.version>21</java.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <springdoc.version>3.1.1</springdoc.version>
-        <awssdk.version>2.61.5</awssdk.version>
+        <springdoc.version>3.3.1</springdoc.version>
+        <awssdk.version>2.61.7</awssdk.version>
         <openpdf.version>3.0.8</openpdf.version>
         <pdfbox.version>3.0.8</pdfbox.version>
         <bouncycastle.version>1.87</bouncycastle.version>
