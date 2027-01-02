@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # The same version as the database, because pg_dump must not be older than the server
-FROM postgres:18.7-trixie
+FROM postgres:19.0-trixie
 RUN apt-get update \
  && apt-get install -y --no-install-recommends ca-certificates rclone \
  && rm -rf /var/lib/apt/lists/* \
