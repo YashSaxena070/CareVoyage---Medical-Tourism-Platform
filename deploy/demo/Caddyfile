@@ -1,0 +1,97 @@
+# The door of the demo server (compose.demo.yaml). Nothing behind it can be reached without the password of the demo.
+#
+# The website uses the Authorization header for its own sign-in, so the browser cannot send the password with every request.
+# It is asked once on /demo-access/enter, which sets a cookie, and the cookie opens everything else.
+{
+	admin off
+	servers {
+		timeouts {
+			read_header 10s
+			read_body 5m
+			idle 2m
+		}
+	}
+}
+
+{$SITE_ADDRESS} {
+	encode zstd gzip
+	header X-Robots-Tag "noindex, nofollow"
+
+	log {
+		output stdout
+		format filter {
+			wrap json
+			request>uri regexp "\?.*" "?removed"
+			request>headers delete
+			resp_headers delete
+		}
+	}
+
+	# "route" keeps the order of this file
+	route {
+		@password {
+			path /demo-access/enter
+			header Authorization "Basic {$GATE_LOGIN}"
+		}
+		handle @password {
+			header Set-Cookie "cv_demo={$GATE_COOKIE}; Path=/; Max-Age=604800; HttpOnly; SameSite=Lax{$GATE_COOKIE_FLAGS}"
+			header Cache-Control "no-store"
+			redir * / 303
+		}
+		handle /demo-access/enter {
+			header WWW-Authenticate `Basic realm="CareVoyage demo", charset="UTF-8"`
+			header Cache-Control "no-store"
+			respond "This demo is closed. Ask CareVoyage for the password." 401
+		}
+		handle /robots.txt {
+			respond "User-agent: *
+Disallow: /
+"
+		}
+
+		@stranger not header_regexp Cookie "(^|;\s*)cv_demo={$GATE_COOKIE}(;|$)"
+		handle @stranger {
+			header Cache-Control "no-store"
+			route {
+				@api path /api/*
+				respond @api "This demo is closed." 401
+				redir * /demo-access/enter 303
+			}
+		}
+
+		@password_again header Authorization Basic*
+		request_header @password_again -Authorization
+		# The backend has no use for the key of the door
+		request_header Cookie "cv_demo=[^;]*;?\s*" ""
+
+		handle /actuator* {
+			respond 404
+		}
+		handle /api/* {
+			request_body {
+				max_size 17MB
+			}
+			reverse_proxy backend:8080 {
+				header_up X-Forwarded-For {client_ip}
+			}
+		}
+		handle {
+			request_body {
+				max_size 1MB
+			}
+			reverse_proxy frontend:3000 {
+				header_up X-Forwarded-For {client_ip}
+			}
+		}
+	}
+
+	handle_errors 502 503 504 {
+		header Retry-After 30
+		respond "The demo is starting. Please try again in a minute." {err.status_code}
+	}
+}
+
+# Health check of the container. This port is not published.
+http://:9180 {
+	respond "ok"
+}

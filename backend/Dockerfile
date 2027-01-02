@@ -18,6 +18,8 @@ COPY --from=build /layers/dependencies/ ./
 COPY --from=build /layers/spring-boot-loader/ ./
 COPY --from=build /layers/snapshot-dependencies/ ./
 COPY --from=build /layers/application/ ./
+# Only used by compose.demo.yaml, which mounts a volume here. Production stores files in S3
+RUN install -d -o carevoyage -g carevoyage -m 700 /storage
 USER 10001
 # 8080 is the API. 8081 (health and metrics) must stay inside the private network.
 EXPOSE 8080 8081

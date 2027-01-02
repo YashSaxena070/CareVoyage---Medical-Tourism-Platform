@@ -1,0 +1,150 @@
+# The platform with fictional demo data on a small server, closed with one password. See docs/09-demo-server.md:
+#
+#   scripts/demo.sh new carevoyage-demo.duckdns.org
+#   scripts/demo.sh up
+#
+# Never for real patients: no malware scanner, no backups, no second factor, and visitors share the demo accounts.
+# Differences to compose.yaml: random secrets, everything behind the password, no mailbox, storage or API description in
+# the open. All images exist for Intel/AMD and for ARM processors.
+name: carevoyage-demo
+
+x-hardened: &hardened
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+  logging:
+    driver: json-file
+    options: { max-size: 10m, max-file: "3" }
+
+services:
+  proxy:
+    <<: *hardened
+    image: caddy:2.11.9-alpine
+    cap_add: [NET_BIND_SERVICE]
+    read_only: true
+    mem_limit: 128m
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?SITE_ADDRESS is missing}
+      # "demo:" and the password in the form in which browsers send them
+      GATE_LOGIN: ${GATE_LOGIN:?GATE_LOGIN is missing}
+      GATE_COOKIE: ${GATE_COOKIE:?GATE_COOKIE is missing}
+      GATE_COOKIE_FLAGS: ${GATE_COOKIE_FLAGS-; Secure}
+    ports:
+      - "${HTTP_BIND:-80}:80"
+      - "${HTTPS_BIND:-443}:443"
+    volumes:
+      - ./deploy/demo/Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+      - proxy-config:/config
+    networks: [web]
+    depends_on:
+      frontend: { condition: service_healthy }
+      backend: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9180/"]
+      interval: 15s
+      timeout: 5s
+      retries: 4
+
+  frontend:
+    <<: *hardened
+    image: carevoyage-demo-frontend:local
+    build: ./frontend
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /app/.next/cache:uid=1000,gid=1000,mode=0755,size=128m
+    mem_limit: 768m
+    environment:
+      BACKEND_URL: http://backend:8080
+      SITE_URL: ${PUBLIC_URL:?PUBLIC_URL is missing}
+    networks: [web]
+    depends_on:
+      backend: { condition: service_healthy }
+
+  backend:
+    <<: *hardened
+    image: carevoyage-demo-backend:local
+    build: ./backend
+    read_only: true
+    tmpfs: ["/tmp:size=256m"]
+    mem_limit: 1280m
+    stop_grace_period: 40s
+    environment:
+      # Only this profile knows the demo data and the test gateway
+      SPRING_PROFILES_ACTIVE: dev
+      LOGGING_LEVEL_COM_CAREVOYAGE: INFO
+      PUBLIC_URL: ${PUBLIC_URL:?PUBLIC_URL is missing}
+      CAREVOYAGE_SECURITY_ALLOWED_ORIGINS: ""
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is missing}
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY:?ENCRYPTION_KEY is missing}
+      DEMO_PASSWORD: ${DEMO_PASSWORD:?DEMO_PASSWORD is missing}
+      COOKIE_SECURE: ${COOKIE_SECURE:-true}
+      RATE_LIMIT_ENABLED: ${RATE_LIMIT_ENABLED:-true}
+      API_DOCS_ENABLED: "false"
+      DATABASE_URL: jdbc:postgresql://postgres:5432/carevoyage
+      DATABASE_USERNAME: carevoyage
+      DATABASE_PASSWORD: ${DATABASE_PASSWORD:?DATABASE_PASSWORD is missing}
+      DATABASE_POOL_SIZE: "10"
+      # Encrypted files on this server, opened through links that end after two minutes
+      STORAGE_PROVIDER: local
+      STORAGE_LOCAL_PATH: /storage
+      # No email leaves the demo. The website shows the codes itself
+      MAIL_ENABLED: "false"
+      AI_BASE_URL: http://ai:8000
+      AI_INTERNAL_TOKEN: ${AI_INTERNAL_TOKEN:?AI_INTERNAL_TOKEN is missing}
+      # "sandbox" is the built-in gateway without money. The backend refuses live keys next to demo data
+      PAYMENT_PROVIDER: ${PAYMENT_PROVIDER:-sandbox}
+      RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID:-}
+      RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET:-}
+      PAYMENT_WEBHOOK_SECRET: ${PAYMENT_WEBHOOK_SECRET:?PAYMENT_WEBHOOK_SECRET is missing}
+    volumes: ["storage:/storage"]
+    networks: [web, data]
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  ai:
+    <<: *hardened
+    image: carevoyage-demo-ai:local
+    build: ./ai-service
+    read_only: true
+    tmpfs: ["/tmp:size=256m"]
+    mem_limit: 768m
+    environment:
+      AI_ENVIRONMENT: production
+      AI_INTERNAL_TOKEN: ${AI_INTERNAL_TOKEN:?AI_INTERNAL_TOKEN is missing}
+      AI_LLM_ENABLED: ${AI_LLM_ENABLED:-false}
+      AI_LLM_PATIENT_DATA: "false"
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+    networks: [web]
+
+  postgres:
+    <<: *hardened
+    image: postgres:18.7-trixie
+    user: postgres
+    shm_size: 128m
+    mem_limit: 768m
+    stop_grace_period: 60s
+    environment:
+      POSTGRES_USER: carevoyage
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:?DATABASE_PASSWORD is missing}
+      POSTGRES_DB: carevoyage
+      POSTGRES_INITDB_ARGS: --locale-provider=builtin --builtin-locale=C.UTF-8 --encoding=UTF8
+    volumes: ["database:/var/lib/postgresql"]
+    networks: [data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U carevoyage -d carevoyage"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+networks:
+  web:
+  data:
+    internal: true
+
+volumes:
+  certificates:
+  proxy-config:
+  database:
+  storage:

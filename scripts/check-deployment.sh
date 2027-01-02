@@ -10,6 +10,10 @@ bash scripts/new-production-env.sh carevoyage.example.com "$work/production.env"
 sed -i -E 's/^([A-Z0-9_]+)=$/\1=example/' "$work/production.env"
 docker compose config --quiet
 docker compose --env-file "$work/production.env" config --format json > "$work/compose.json"
+for name in SITE_ADDRESS PUBLIC_URL GATE_LOGIN GATE_COOKIE JWT_SECRET ENCRYPTION_KEY DEMO_PASSWORD DATABASE_PASSWORD AI_INTERNAL_TOKEN PAYMENT_WEBHOOK_SECRET; do
+  echo "$name=example"
+done > "$work/demo.env"
+docker compose --env-file "$work/demo.env" --file compose.demo.yaml config --quiet
 
 python3 - "$work" <<'EOF'
 import json, pathlib, sys
@@ -25,6 +29,8 @@ in_image() { docker run --rm --volume "$work:/work:ro" --volume "$PWD/deploy:/de
 
 in_image --env SITE_ADDRESS=carevoyage.example.com "$(image proxy)" caddy validate --adapter caddyfile --config /deploy/Caddyfile
 in_image "$(image proxy)" caddy fmt --diff /deploy/Caddyfile
+in_image --env SITE_ADDRESS=demo.example.com --env GATE_LOGIN=example --env GATE_COOKIE=example "$(image proxy)" caddy validate --adapter caddyfile --config /deploy/demo/Caddyfile
+in_image "$(image proxy)" caddy fmt --diff /deploy/demo/Caddyfile
 in_image --volume "$PWD/deploy/monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro" --entrypoint promtool "$(image prometheus)" check config /work/prometheus.yml
 in_image --entrypoint amtool "$(image alertmanager)" check-config /work/alertmanager.yml
 in_image "$(image blackbox)" --config.check --config.file=/deploy/monitoring/blackbox.yml

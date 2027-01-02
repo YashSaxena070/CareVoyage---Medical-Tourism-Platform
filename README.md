@@ -191,6 +191,7 @@ malware scanner or without a second factor for staff.
 | [06 Roadmap](docs/06-roadmap.md) | Phases, and the work that needs people |
 | [07 Security and privacy](docs/07-security-and-privacy.md) | Measures, rights of patients, compliance review |
 | [08 Operations](docs/08-operations.md) | Go-live, updates, backups, monitoring, load test |
+| [09 Demo server](docs/09-demo-server.md) | A closed demo with fictional data on a free server |
 
 ```
 backend/      Spring Boot application, one package per module
